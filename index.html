@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>お買い物＆おつりマスター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #fff7ed;
+            background-image: radial-gradient(#fed7aa 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* お店屋さんのテント屋根風ストライプ */
+        .awning-stripe {
+            background: repeating-linear-gradient(
+                90deg,
+                #f97316,
+                #f97316 24px,
+                #ffffff 24px,
+                #ffffff 48px
+            );
+            height: 14px;
+            border-bottom: 3px solid #c2410c;
+        }
+
+        /* おさら（マネートレイ） */
+        .money-tray {
+            background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%);
+            border: 5px solid #93c5fd;
+            box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.45), 0 6px 12px rgba(30, 58, 138, 0.2);
+        }
+
+        /* おさいふエリア */
+        .wallet-area {
+            background: linear-gradient(145deg, #92400e, #78350f);
+            border: 4px solid #451a03;
+            box-shadow: 0 8px 16px rgba(69, 26, 3, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+        }
+
+        /* お金画像ボタンのアニメーション */
+        .money-tap-btn {
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s;
+            cursor: pointer;
+            min-height: 56px;
+        }
+        .money-tap-btn:hover {
+            transform: translateY(-3px) scale(1.04);
+        }
+        .money-tap-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* トレイに出たお金のポップイン演出 */
+        @keyframes coinDrop {
+            0% { transform: scale(1.35) translateY(-16px); opacity: 0.4; }
+            70% { transform: scale(0.95) translateY(2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-coin-drop {
+            animation: coinDrop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* モーダル出現 */
+        @keyframes popModal {
+            0% { transform: scale(0.6); opacity: 0; }
+            75% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-modal {
+            animation: popModal 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* 紙吹雪 */
+        .confetti {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            pointer-events: none;
+            z-index: 100;
+            border-radius: 3px;
+        }
+
+        /* 深海生物図鑑＆捕獲モーダル用テーマ */
+        .deep-sea-bg {
+            background: radial-gradient(circle at 50% 15%, #0f3460 0%, #071930 65%, #030b17 100%);
+        }
+
+        @keyframes floatCreature {
+            0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+            50% { transform: translateY(-10px) rotate(1.5deg); }
+        }
+        .animate-float-creature {
+            animation: floatCreature 3.2s ease-in-out infinite;
+        }
+
+        @keyframes sonarPing {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
+        .animate-sonar {
+            animation: sonarPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes bubbleRise {
+            0% { transform: translateY(20px) scale(0.6); opacity: 0; }
+            40% { opacity: 0.7; }
+            100% { transform: translateY(-140px) scale(1.1); opacity: 0; }
+        }
+        .deep-bubble {
+            position: absolute;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), rgba(56,189,248,0.2));
+            border: 1px solid rgba(186,230,253,0.4);
+            pointer-events: none;
+            animation: bubbleRise 3.5s ease-in infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between text-slate-800 pb-4">
+
+    <!-- トップ装飾＆ヘッダー -->
+    <div class="w-full">
+        <div class="awning-stripe w-full"></div>
+        <header class="max-w-5xl mx-auto px-3 sm:px-6 pt-2">
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl px-3.5 py-2 shadow-md border-2 border-orange-200 flex flex-wrap items-center justify-between gap-2">
+                <!-- ロゴ・タイトル -->
+                <div class="flex items-center gap-2">
+                    <div class="bg-orange-100 p-1.5 rounded-2xl border border-orange-300 text-2xl sm:text-3xl">🏪</div>
+                    <div>
+                        <h1 class="text-base sm:text-xl font-extrabold text-orange-700 leading-tight" data-ja="お買い物＆おつりマスター" data-hira="おかいもの＆おつりマスター">おかいもの＆おつりマスター</h1>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-300" id="rank-badge">🔰 おかいものみならい</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ステータス＆設定コントロール -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <!-- 深海生物図鑑ボタン -->
+                    <button onclick="openEncyclopediaModal()" class="flex items-center gap-1.5 bg-gradient-to-b from-sky-700 to-indigo-950 hover:from-sky-600 hover:to-indigo-900 text-cyan-100 font-extrabold text-xs sm:text-sm px-3 py-2 rounded-2xl border-2 border-cyan-400 shadow-md transition active:scale-95">
+                        <span class="text-base sm:text-lg">🐙</span>
+                        <span data-ja="深海図鑑" data-hira="しんかいずかん">しんかいずかん</span>
+                        <span class="bg-cyan-400 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-full">
+                            <span id="dex-progress-count">0</span>/100
+                        </span>
+                    </button>
+
+                    <!-- クリア枚数カウンター -->
+                    <div class="flex items-center gap-1 bg-yellow-100 px-2.5 py-1.5 rounded-full border-2 border-yellow-400 shadow-xs">
+                        <span class="text-base sm:text-lg">🏅</span>
+                        <span id="score-count" class="font-extrabold text-amber-900 text-sm sm:text-base">0</span>
+                    </div>
+
+                    <!-- ひらがな / 漢字 切り替え -->
+                    <button onclick="toggleHiragana()" id="hira-btn" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-xs sm:text-sm px-2.5 py-2 rounded-xl border border-emerald-300 transition active:scale-95">
+                        あ/漢: ひらがな
+                    </button>
+
+                    <!-- サウンドON/OFF -->
+                    <button onclick="toggleSound()" id="sound-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-xl border border-slate-300 transition active:scale-95" title="おとの ON/OFF">
+                        <span id="sound-icon" class="text-base sm:text-lg">🔊</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+    </div>
+
+    <!-- モード選択タブ ＆ 3連続正解 深海レーダーゲージ -->
+    <nav class="w-full max-w-5xl px-3 sm:px-6 my-2 flex flex-col gap-2">
+        <div class="grid grid-cols-3 gap-2">
+            <button onclick="selectMode(1)" id="mode-tab-1" class="mode-tab py-2 px-2 sm:px-4 rounded-2xl font-extrabold text-xs sm:text-base border-b-4 transition shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-lg sm:text-xl">🪙</span>
+                <span data-ja="① ぴったり お買い物" data-hira="① ぴったり おかいもの">① ぴったり おかいもの</span>
+            </button>
+            <button onclick="selectMode(2)" id="mode-tab-2" class="mode-tab py-2 px-2 sm:px-4 rounded-2xl font-extrabold text-xs sm:text-base border-b-4 transition shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-lg sm:text-xl">🧾</span>
+                <span data-ja="② おつりは いくら？" data-hira="② おつりは いくら？">② おつりは いくら？</span>
+            </button>
+            <button onclick="selectMode(3)" id="mode-tab-3" class="mode-tab py-2 px-2 sm:px-4 rounded-2xl font-extrabold text-xs sm:text-base border-b-4 transition shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-lg sm:text-xl">🛒</span>
+                <span data-ja="③ 予算 チャレンジ！" data-hira="③ よさん チャレンジ！">③ よさん チャレンジ！</span>
+            </button>
+        </div>
+
+        <!-- 3問連続正解チャレンジバー -->
+        <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white rounded-2xl px-3.5 py-1.5 border-2 border-cyan-500/70 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="text-lg sm:text-xl">🤿</span>
+                <span id="streak-status-text" class="text-xs sm:text-sm font-extrabold text-cyan-200">
+                    3もん れんぞく せいかいで しんかいせいぶつ ゲット！（あと 3もん）
+                </span>
+            </div>
+            <div class="flex items-center gap-2" id="streak-slots">
+                <!-- JSで3つのソナー泡スロットを描画 -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- メインゲームコンテナ -->
+    <main class="w-full max-w-5xl px-3 sm:px-6 flex-1 flex flex-col gap-2.5">
+
+        <!-- 1. お店・ミッション表示エリア -->
+        <section class="bg-white rounded-3xl p-3.5 sm:p-4 shadow-md border-4 border-orange-300 relative">
+            <!-- ミッション見出し＆ヒントボタン -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span id="mission-badge" class="bg-orange-500 text-white text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full shadow-xs">
+                        ステージ1
+                    </span>
+                    <h2 id="mission-title" class="text-sm sm:text-lg font-extrabold text-slate-800">
+                        おかいもの の ごうけいを ぴったり おさらに だそう！
+                    </h2>
+                </div>
+
+                <button onclick="toggleHintBox()" class="flex items-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl border-2 border-amber-400 shadow-xs transition active:scale-95">
+                    <span>💡</span>
+                    <span>ヒント</span>
+                </button>
+            </div>
+
+            <!-- ヒントパネル（折りたたみ式） -->
+            <div id="hint-panel" class="hidden mb-2.5 bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-xs sm:text-sm text-amber-950 font-bold leading-relaxed">
+                <!-- JSでステップごとの考え方を生成 -->
+            </div>
+
+            <!-- モード1＆2用：商品カウンター・レジ計算パネル -->
+            <div id="shop-counter-area" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                <!-- 商品リスト（左側） -->
+                <div id="items-shelf" class="md:col-span-7 bg-orange-50/80 rounded-2xl p-2.5 border-2 border-orange-200 flex flex-wrap items-center justify-center sm:justify-start gap-2 min-h-[88px]">
+                    <!-- JSで商品カードを生成 -->
+                </div>
+
+                <!-- レジ金額パネル（右側） -->
+                <div class="md:col-span-5 bg-slate-800 text-white rounded-2xl p-3 border-4 border-slate-600 shadow-inner flex flex-col justify-center gap-1.5">
+                    <!-- モード1：合計金額のみ -->
+                    <div id="register-mode-1" class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-bold text-amber-300" data-ja="お会計（合計）" data-hira="おかいけい（ごうけい）">おかいけい（ごうけい）</span>
+                        <div class="text-3xl sm:text-4xl font-extrabold text-emerald-400 tracking-wider">
+                            <span id="reg-total-1">250</span><span class="text-base ml-1">えん</span>
+                        </div>
+                    </div>
+
+                    <!-- モード2：預かり金額 - 商品代金 = おつり -->
+                    <div id="register-mode-2" class="hidden flex-col gap-1">
+                        <div class="flex items-center justify-between text-xs sm:text-sm border-b border-slate-600 pb-1">
+                            <span class="text-sky-300 font-bold" data-ja="出した お金" data-hira="だした おかね">だした おかね</span>
+                            <div class="flex items-center gap-2">
+                                <span id="reg-paid-visual" class="inline-flex items-center"></span>
+                                <span class="font-extrabold text-lg sm:text-xl text-sky-300"><span id="reg-paid-2">500</span> えん</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs sm:text-sm border-b border-slate-600 pb-1">
+                            <span class="text-rose-300 font-bold" data-ja="品物の ねだん" data-hira="しなものの ねだん">しなものの ねだん</span>
+                            <span class="font-extrabold text-lg sm:text-xl text-rose-300">− <span id="reg-price-2">320</span> えん</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-0.5">
+                            <span class="text-amber-300 font-extrabold text-sm sm:text-base">おつりは いくら？</span>
+                            <span class="font-extrabold text-xl sm:text-2xl text-amber-400">？ えん</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- モード3専用：予算チャレンジ棚＆ショッピングカート -->
+            <div id="budget-mode-area" class="hidden flex-col gap-2.5">
+                <!-- ミッション条件バー -->
+                <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl" id="budget-mission-icon">🍛</span>
+                        <div>
+                            <p class="text-[11px] font-bold text-sky-700">おつかいメモ</p>
+                            <p id="budget-mission-desc" class="text-xs sm:text-sm font-extrabold text-sky-950">
+                                500えん いないで カレーの ざいりょうを 3つ えらぼう！
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white px-3 py-1.5 rounded-xl border border-sky-200">
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-500 block">よさん</span>
+                            <span class="text-lg sm:text-xl font-extrabold text-sky-600"><span id="budget-limit">500</span> えん</span>
+                        </div>
+                        <div class="h-7 w-0.5 bg-slate-200"></div>
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-500 block">カートの ごうけい</span>
+                            <span id="budget-cart-total" class="text-lg sm:text-xl font-extrabold text-emerald-600">0 えん</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 商品陳列棚（タップでカート出し入れ） -->
+                <div>
+                    <p class="text-xs font-bold text-slate-500 mb-1 ml-1">👇 ほしい ものを タップして カゴに いれよう！（もういちど タップで もどす）</p>
+                    <div id="budget-shelf" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <!-- JSで商品ボタン生成 -->
+                    </div>
+                </div>
+
+                <!-- ステップ切り替えボタン（買い物決定 → おつり計算へ） -->
+                <div id="budget-step1-actions" class="flex justify-end">
+                    <button onclick="proceedBudgetToChange()" class="bg-gradient-to-b from-sky-400 to-sky-600 hover:from-sky-500 hover:to-sky-700 text-white font-extrabold text-sm sm:text-base px-5 py-3 rounded-2xl border-b-4 border-sky-800 shadow-md transition active:scale-95 flex items-center gap-2">
+                        <span>🧾</span>
+                        <span>レジへ すすむ（おつりを けいさん！）</span>
+                    </button>
+                </div>
+
+                <!-- ステップ2：おつり計算フェーズ表示 -->
+                <div id="budget-step2-banner" class="hidden bg-slate-800 text-white rounded-2xl p-3 border-4 border-slate-600 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <button onclick="backToBudgetSelection()" class="bg-slate-600 hover:bg-slate-500 text-xs font-bold px-3 py-2 rounded-xl">
+                            ◀ えらびなおす
+                        </button>
+                        <div>
+                            <span class="text-xs text-sky-300 font-bold block">よさん − カートのごうけい ＝ おつり</span>
+                            <span class="text-base sm:text-xl font-extrabold">
+                                <span id="b2-limit" class="text-sky-300">500</span>えん − <span id="b2-total" class="text-rose-300">430</span>えん ＝ <span class="text-amber-400">？えん</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-xs font-bold text-amber-200 bg-slate-700 px-3 py-1.5 rounded-xl">
+                        👇 おつりの おかねを タップして おさらに だそう！
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. おさら（マネートレイ：出したお金の画像を並べる場所） -->
+        <section id="tray-section" class="money-tray rounded-3xl p-3 sm:p-3.5 text-white relative">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="bg-blue-950/80 text-blue-200 text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full border border-blue-400/40" id="tray-label">
+                        🟦 おさら（お金を タップすると もどるよ）
+                    </span>
+                </div>
+
+                <!-- トレイ合計金額（ON/OFF切り替え可能） ＆ 全戻しボタン -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleTraySumDisplay()" id="tray-sum-toggle-btn" class="bg-blue-950/90 hover:bg-blue-900 px-3 py-1.5 rounded-2xl border-2 border-amber-400 flex items-center gap-1.5 transition active:scale-95" title="ごうけいの 表示/非表示を きりかえ">
+                        <span class="text-xs font-bold text-blue-200">いまの ごうけい：</span>
+                        <span id="tray-amount-wrapper" class="flex items-baseline gap-0.5">
+                            <span id="tray-amount" class="text-xl sm:text-2xl font-extrabold text-amber-300">0</span>
+                            <span class="text-xs font-bold text-amber-200">えん</span>
+                        </span>
+                        <span id="tray-amount-hidden" class="hidden text-base sm:text-lg font-extrabold text-amber-300">？？？</span>
+                        <span id="tray-eye-icon" class="text-xs ml-1 bg-blue-800 px-1.5 py-0.5 rounded-md">👁️ ON</span>
+                    </button>
+
+                    <button onclick="clearTray()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-extrabold px-3 py-2 rounded-xl border-b-2 border-rose-800 transition active:scale-95">
+                        ぜんぶ もどす
+                    </button>
+                </div>
+            </div>
+
+            <!-- トレイに並べられた硬貨・紙幣SVG画像の表示領域 -->
+            <div id="tray-coins" class="min-h-[82px] sm:min-h-[92px] bg-blue-950/40 rounded-2xl p-2 border-2 border-dashed border-blue-300/40 flex flex-wrap items-center gap-2">
+                <p id="tray-placeholder" class="w-full text-center text-blue-200/75 text-xs sm:text-sm font-bold py-4">
+                    したの おさいふの おかね画像を タップして おさらに だしてね！
+                </p>
+            </div>
+        </section>
+
+        <!-- 3. おさいふ（お金のSVG画像ボタン一覧）＆ 両替機能 -->
+        <section id="wallet-section" class="wallet-area rounded-3xl p-3 sm:p-3.5 text-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xl">👛</span>
+                    <span class="font-extrabold text-xs sm:text-base text-amber-200">おさいふ（おかねを タップして おさらに だそう！）</span>
+                </div>
+
+                <!-- りょうがえ（両替）機能ボタン -->
+                <button onclick="openExchangeModal()" class="flex items-center gap-1 bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-400 hover:to-amber-600 text-amber-950 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl border-b-2 border-amber-700 shadow-sm transition active:scale-95">
+                    <span>💱</span>
+                    <span>りょうがえ（くずす）</span>
+                </button>
+            </div>
+
+            <!-- 7種類の日本のお金（1000円札〜1円玉）SVG画像ボタン -->
+            <div id="wallet-buttons" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                <!-- JSでSVG画像ボタンを生成 -->
+            </div>
+        </section>
+
+        <!-- 4. 決定アクションボタン -->
+        <div id="submit-area" class="flex items-center justify-center gap-3 mt-0.5">
+            <button onclick="skipProblem()" class="bg-white hover:bg-slate-100 text-slate-600 font-bold text-xs sm:text-base px-4 py-3.5 rounded-2xl border-2 border-slate-300 shadow-xs transition active:scale-95">
+                🔄 べつの もんだい
+            </button>
+
+            <button id="judge-btn" onclick="checkAnswer()" class="flex-1 sm:flex-initial min-w-[240px] bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-extrabold text-base sm:text-xl px-7 py-3.5 rounded-2xl border-b-4 border-emerald-800 shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
+                <span>🛎️</span>
+                <span id="judge-btn-text">けってい！（レジにだす）</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- 両替（りょうがえ）モーダル -->
+    <div id="exchange-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 border-4 border-amber-400 shadow-2xl animate-pop-modal">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">💱</span>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-amber-800">おかねの りょうがえ（くずす）</h3>
+                </div>
+                <button onclick="closeExchangeModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold w-9 h-9 rounded-full">✕</button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-600 font-bold mb-3 bg-amber-50 p-3 rounded-xl border border-amber-200">
+                おおきい おかねを こまかい おかねに わけるよ！<br>
+                おさらに 大きいお金があるときは 自動で くずして 入れかえるよ！
+            </p>
+
+            <div class="flex flex-col gap-2">
+                <!-- 1000円 → 100円×10 -->
+                <button onclick="applyExchange(1000, [100,100,100,100,100,100,100,100,100,100])" class="flex items-center justify-between bg-slate-50 hover:bg-amber-50 p-2.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 transition text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm sm:text-base text-slate-800">1000えん 1まい</span>
+                        <span class="text-amber-600 font-extrabold">➡</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-amber-800">100えん玉 × 10まい</span>
+                    </div>
+                    <span class="bg-amber-500 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl">りょうがえ</span>
+                </button>
+
+                <!-- 1000円 → 500円×1 ＋ 100円×5 -->
+                <button onclick="applyExchange(1000, [500,100,100,100,100,100])" class="flex items-center justify-between bg-slate-50 hover:bg-amber-50 p-2.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 transition text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm sm:text-base text-slate-800">1000えん 1まい</span>
+                        <span class="text-amber-600 font-extrabold">➡</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-amber-800">500えん 1まい ＋ 100えん 5まい</span>
+                    </div>
+                    <span class="bg-amber-500 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl">りょうがえ</span>
+                </button>
+
+                <!-- 500円 → 100円×5 -->
+                <button onclick="applyExchange(500, [100,100,100,100,100])" class="flex items-center justify-between bg-slate-50 hover:bg-amber-50 p-2.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 transition text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm sm:text-base text-slate-800">500えん 1まい</span>
+                        <span class="text-amber-600 font-extrabold">➡</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-amber-800">100えん玉 × 5まい</span>
+                    </div>
+                    <span class="bg-amber-500 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl">りょうがえ</span>
+                </button>
+
+                <!-- 100円 → 10円×10 -->
+                <button onclick="applyExchange(100, [10,10,10,10,10,10,10,10,10,10])" class="flex items-center justify-between bg-slate-50 hover:bg-amber-50 p-2.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 transition text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm sm:text-base text-slate-800">100えん 1まい</span>
+                        <span class="text-amber-600 font-extrabold">➡</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-amber-800">10えん玉 × 10まい</span>
+                    </div>
+                    <span class="bg-amber-500 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl">りょうがえ</span>
+                </button>
+
+                <!-- 100円 → 50円×1 ＋ 10円×5 -->
+                <button onclick="applyExchange(100, [50,10,10,10,10,10])" class="flex items-center justify-between bg-slate-50 hover:bg-amber-50 p-2.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 transition text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm sm:text-base text-slate-800">100えん 1まい</span>
+                        <span class="text-amber-600 font-extrabold">➡</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-amber-800">50えん 1まい ＋ 10えん 5まい</span>
+                    </div>
+                    <span class="bg-amber-500 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl">りょうがえ</span>
+                </button>
+
+                <!-- 10円 → 1円×10 -->
+                <button onclick="applyExchange(10, [1,1,1,1,1,1,1,1,1,1])" class="flex items-center justify-between bg-slate-50 hover:bg-amber-50 p-2.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 transition text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm sm:text-base text-slate-800">10えん 1まい</span>
+                        <span class="text-amber-600 font-extrabold">➡</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-amber-800">1えん玉 × 10まい</span>
+                    </div>
+                    <span class="bg-amber-500 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl">りょうがえ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 正解・結果モーダル（1〜2問目） -->
+    <div id="result-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center border-4 border-emerald-400 shadow-2xl animate-pop-modal">
+            <div id="result-emoji" class="text-6xl mb-2">🎉</div>
+            <h2 id="result-title" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mb-2">だいせいかい！！</h2>
+            <div id="result-summary" class="bg-emerald-50 text-emerald-950 font-extrabold text-lg sm:text-xl py-2.5 px-4 rounded-2xl border border-emerald-200 mb-3">
+                500えん − 320えん ＝ 180えん
+            </div>
+            <p id="result-detail" class="text-sm text-slate-600 font-bold mb-3 leading-relaxed">
+                ぴったり 180えん！
+            </p>
+            <div id="result-streak-hint" class="bg-sky-900 text-cyan-200 font-extrabold text-xs sm:text-sm py-2 px-3 rounded-xl mb-4 border border-cyan-400">
+                🤿 あと 2もん れんぞく せいかいで しんかいせいぶつ ゲット！
+            </div>
+            <div id="rank-up-banner" class="hidden bg-amber-100 border-2 border-amber-400 text-amber-900 font-extrabold text-sm py-2 px-3 rounded-xl mb-4">
+                🎊 ランクアップ！
+            </div>
+            <button onclick="closeResultAndNext()" class="w-full bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-extrabold text-xl py-3.5 rounded-2xl border-b-4 border-orange-700 shadow-md transition active:scale-95">
+                つぎの おかいものへ ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- 3連続正解！深海生物ゲット（捕獲・発見）モーダル -->
+    <div id="discovery-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="deep-sea-bg rounded-3xl max-w-md w-full p-5 sm:p-6 text-center border-4 border-cyan-400 shadow-2xl animate-pop-modal relative overflow-hidden text-white">
+            <!-- 装飾泡 -->
+            <div class="deep-bubble w-4 h-4 left-8 bottom-10" style="animation-delay: 0s;"></div>
+            <div class="deep-bubble w-6 h-6 right-10 bottom-6" style="animation-delay: 0.8s;"></div>
+            <div class="deep-bubble w-3 h-3 left-1/3 bottom-4" style="animation-delay: 1.5s;"></div>
+
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <span class="bg-cyan-400 text-slate-950 text-xs font-extrabold px-3 py-1 rounded-full tracking-wider">
+                    🎊 3もん れんぞく せいかい！
+                </span>
+                <span id="discovery-new-badge" class="bg-rose-500 text-white text-xs font-extrabold px-2.5 py-1 rounded-full animate-bounce">
+                    NEW! はつはっけん
+                </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-cyan-200 mt-1 mb-2" data-ja="深海生物を ゲットしたぞ！" data-hira="しんかいせいぶつを ゲットしたぞ！">
+                しんかいせいぶつを ゲットしたぞ！
+            </h2>
+
+            <!-- 生物イラスト表示枠 -->
+            <div class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-sky-950/80 border-2 border-cyan-400/60 flex items-center justify-center my-2 shadow-inner">
+                <div class="absolute inset-2 rounded-full border border-cyan-300/30 animate-sonar pointer-events-none"></div>
+                <div id="discovery-svg" class="animate-float-creature z-10"></div>
+            </div>
+
+            <!-- 生物データ -->
+            <div class="mt-2">
+                <div class="flex items-center justify-center gap-2 text-xs font-extrabold text-cyan-300">
+                    <span id="discovery-no">No.001</span>
+                    <span>•</span>
+                    <span id="discovery-depth">すいしん 200m〜1,000m</span>
+                    <span>•</span>
+                    <span id="discovery-rarity" class="text-amber-300">★★★</span>
+                </div>
+                <h3 id="discovery-name" class="text-2xl sm:text-3xl font-extrabold text-white mt-1 mb-2 tracking-wide">
+                    メンダコ
+                </h3>
+                <p id="discovery-desc" class="bg-slate-900/80 border border-cyan-500/40 rounded-2xl p-3 text-xs sm:text-sm text-cyan-50 font-bold leading-relaxed text-left">
+                    説明文
+                </p>
+            </div>
+
+            <div class="mt-4 flex flex-col sm:flex-row gap-2">
+                <button onclick="openEncyclopediaFromDiscovery()" class="flex-1 bg-sky-800 hover:bg-sky-700 text-cyan-100 font-extrabold text-sm sm:text-base py-3 px-4 rounded-2xl border border-cyan-400/60 transition active:scale-95">
+                    📖 ずかんを みる (<span id="discovery-dex-count">1</span>/100)
+                </button>
+                <button onclick="closeDiscoveryAndNext()" class="flex-1 bg-gradient-to-b from-cyan-400 to-teal-500 hover:from-cyan-300 hover:to-teal-400 text-slate-950 font-extrabold text-base sm:text-lg py-3 px-4 rounded-2xl border-b-4 border-teal-700 shadow-lg transition active:scale-95">
+                    つぎへ すすむ ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 深海生物図鑑（100種類）モーダル -->
+    <div id="encyclopedia-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+        <div class="deep-sea-bg rounded-3xl max-w-5xl w-full h-[90vh] flex flex-col border-4 border-cyan-400 shadow-2xl overflow-hidden text-white">
+            <!-- 図鑑ヘッダー -->
+            <div class="p-3.5 sm:p-5 border-b border-cyan-500/40 flex flex-wrap items-center justify-between gap-2 bg-slate-950/50">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl sm:text-3xl">🌊</span>
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-cyan-200" data-ja="深海生物図鑑（全100種類）" data-hira="しんかいせいぶつずかん（ぜん100しゅるい）">
+                            しんかいせいぶつずかん（ぜん100しゅるい）
+                        </h2>
+                        <p class="text-xs text-cyan-300 font-bold">
+                            みつけた かず：<span id="dex-modal-count" class="text-amber-300 text-base font-extrabold">0</span> / 100 しゅるい
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="confirmResetDex()" class="bg-slate-800 hover:bg-rose-900/80 text-slate-300 hover:text-rose-200 text-xs font-bold px-3 py-2 rounded-xl border border-slate-600 transition">
+                        🗑️ リセット
+                    </button>
+                    <button onclick="closeEncyclopediaModal()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl shadow transition active:scale-95">
+                        ✕ とじる
+                    </button>
+                </div>
+            </div>
+
+            <!-- フィルタータブ -->
+            <div class="px-3.5 sm:px-5 py-2.5 bg-slate-900/60 border-b border-cyan-500/30 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5 sm:gap-2">
+                    <button onclick="setDexFilter('all')" id="dex-filter-all" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                        すべて (100)
+                    </button>
+                    <button onclick="setDexFilter('found')" id="dex-filter-found" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                        みつけた！
+                    </button>
+                    <button onclick="setDexFilter('unfound')" id="dex-filter-unfound" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                        まだ (？)
+                    </button>
+                    <button onclick="setDexFilter('rare')" id="dex-filter-rare" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                        ★レア
+                    </button>
+                </div>
+
+                <!-- リセット確認インラインバー（alert/confirm不使用） -->
+                <div id="dex-reset-confirm-bar" class="hidden items-center gap-2 bg-rose-950 border border-rose-400 px-3 py-1.5 rounded-xl text-xs">
+                    <span class="font-bold text-rose-200">ほんとうに ぜんぶ けしますか？</span>
+                    <button onclick="executeResetDex()" class="bg-rose-500 hover:bg-rose-600 text-white font-extrabold px-2.5 py-1 rounded-lg">はい</button>
+                    <button onclick="cancelResetDex()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded-lg">いいえ</button>
+                </div>
+            </div>
+
+            <!-- 100種グリッド一覧 -->
+            <div id="dex-grid" class="flex-1 overflow-y-auto p-3 sm:p-5 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 sm:gap-3 content-start">
+                <!-- JSで100種類のカードを生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 図鑑・個別生物 詳細拡大モーダル -->
+    <div id="creature-detail-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+        <div class="deep-sea-bg rounded-3xl max-w-md w-full p-5 sm:p-6 text-center border-4 border-amber-300 shadow-2xl animate-pop-modal text-white relative">
+            <button onclick="closeCreatureDetailModal()" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 text-white font-extrabold w-9 h-9 rounded-full border border-slate-600">✕</button>
+
+            <div class="text-xs font-extrabold text-cyan-300 flex items-center justify-center gap-2">
+                <span id="detail-no">No.001</span>
+                <span>•</span>
+                <span id="detail-depth">すいしん 200m〜1,000m</span>
+                <span>•</span>
+                <span id="detail-rarity" class="text-amber-300">★★★</span>
+            </div>
+
+            <div class="mx-auto w-44 h-44 rounded-full bg-sky-950/90 border-2 border-amber-300/60 flex items-center justify-center my-3 shadow-inner">
+                <div id="detail-svg" class="animate-float-creature"></div>
+            </div>
+
+            <h3 id="detail-name" class="text-2xl sm:text-3xl font-extrabold text-amber-200 mb-2">メンダコ</h3>
+            <p id="detail-desc" class="bg-slate-900/85 border border-cyan-500/40 rounded-2xl p-3.5 text-xs sm:text-sm text-cyan-50 font-bold leading-relaxed text-left mb-4">
+                詳細説明
+            </p>
+
+            <button onclick="closeCreatureDetailModal()" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-base py-3 rounded-2xl shadow transition active:scale-95">
+                ずかんに もどる
+            </button>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white font-bold text-sm px-5 py-3 rounded-full shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 z-50 whitespace-nowrap border border-slate-700">
+        メッセージ
+    </div>
+
+    <script>
+        // ==========================================
+        // サウンドエンジン（Web Audio API）
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            ensureAudio();
+            const now = audioCtx.currentTime;
+
+            if (type === 'coin') {
+                [1850, 2780].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(idx === 0 ? 0.18 : 0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.19);
+                });
+            } else if (type === 'bill') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'remove') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(300, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            } else if (type === 'register') {
+                const notes = [
+                    { f: 1046.5, t: 0, d: 0.1 },
+                    { f: 1318.5, t: 0.09, d: 0.1 },
+                    { f: 1568.0, t: 0.18, d: 0.12 },
+                    { f: 2093.0, t: 0.30, d: 0.45 }
+                ];
+                notes.forEach(n => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+                    gain.gain.setValueAtTime(0.22, now + n.t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.02);
+                });
+            } else if (type === 'buzzer') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(155, now);
+                osc.frequency.setValueAtTime(135, now + 0.12);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            } else if (type === 'discovery') {
+                const notes = [
+                    { f: 440.0, t: 0.00, d: 0.14 },
+                    { f: 554.37, t: 0.11, d: 0.14 },
+                    { f: 659.25, t: 0.22, d: 0.14 },
+                    { f: 880.0, t: 0.34, d: 0.25 },
+                    { f: 1108.73, t: 0.50, d: 0.55 }
+                ];
+                notes.forEach(n => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+                    gain.gain.setValueAtTime(0.24, now + n.t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.02);
+                });
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSound('coin');
+        }
+
+        // ==========================================
+        // 日本の硬貨・お札 SVG描画エンジン & 商品マスタ
+        // ==========================================
+        const DENOMINATIONS = [1000, 500, 100, 50, 10, 5, 1];
+
+        function createMoneySVG(value, isCompact = false) {
+            if (value === 1000) {
+                const w = isCompact ? 86 : 94;
+                const h = isCompact ? 46 : 50;
+                return `
+                <svg width="${w}" height="${h}" viewBox="0 0 110 58" class="drop-shadow-md">
+                    <rect x="2" y="2" width="106" height="54" rx="7" fill="#e0f2fe" stroke="#0369a1" stroke-width="3"/>
+                    <rect x="7" y="7" width="96" height="44" rx="4" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 2"/>
+                    <circle cx="26" cy="29" r="14" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5"/>
+                    <text x="26" y="34" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">千</text>
+                    <text x="68" y="35" text-anchor="middle" font-size="18" font-weight="900" fill="#0c4a6e">1000</text>
+                    <text x="95" y="46" text-anchor="end" font-size="10" font-weight="800" fill="#0369a1">円</text>
+                </svg>`;
+            }
+
+            const size = isCompact ? 48 : 54;
+            if (value === 500) {
+                return `
+                <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="drop-shadow-md">
+                    <circle cx="32" cy="32" r="29" fill="#fde047" stroke="#a16207" stroke-width="3"/>
+                    <circle cx="32" cy="32" r="23" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="3 2"/>
+                    <text x="32" y="39" text-anchor="middle" font-size="19" font-weight="900" fill="#713f12">500</text>
+                </svg>`;
+            }
+            if (value === 100) {
+                return `
+                <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="drop-shadow-md">
+                    <circle cx="32" cy="32" r="28" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+                    <circle cx="32" cy="32" r="22" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                    <text x="32" y="39" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">100</text>
+                </svg>`;
+            }
+            if (value === 50) {
+                return `
+                <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="drop-shadow-md">
+                    <circle cx="32" cy="32" r="27" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+                    <circle cx="32" cy="32" r="7.5" fill="#1d4ed8" stroke="#334155" stroke-width="2"/>
+                    <text x="32" y="19" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">50</text>
+                    <text x="32" y="53" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">円</text>
+                </svg>`;
+            }
+            if (value === 10) {
+                return `
+                <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="drop-shadow-md">
+                    <circle cx="32" cy="32" r="27" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+                    <circle cx="32" cy="32" r="21" fill="#f59e0b" stroke="#92400e" stroke-width="1.5"/>
+                    <text x="32" y="39" text-anchor="middle" font-size="20" font-weight="900" fill="#451a03">10</text>
+                </svg>`;
+            }
+            if (value === 5) {
+                return `
+                <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="drop-shadow-md">
+                    <circle cx="32" cy="32" r="26" fill="#facc15" stroke="#854d0e" stroke-width="3"/>
+                    <circle cx="32" cy="32" r="7.5" fill="#1d4ed8" stroke="#854d0e" stroke-width="2"/>
+                    <text x="32" y="19" text-anchor="middle" font-size="13" font-weight="900" fill="#422006">五</text>
+                    <text x="32" y="53" text-anchor="middle" font-size="12" font-weight="900" fill="#422006">5円</text>
+                </svg>`;
+            }
+            // 1円玉
+            return `
+            <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="drop-shadow-md">
+                <circle cx="32" cy="32" r="25" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
+                <circle cx="32" cy="32" r="19" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                <text x="32" y="40" text-anchor="middle" font-size="22" font-weight="900" fill="#334155">1</text>
+            </svg>`;
+        }
+
+        const SHOP_ITEMS = [
+            { id: 'apple',    emoji: '🍎', hira: 'りんご',       ja: 'りんご',     price: 120 },
+            { id: 'bread',    emoji: '🥐', hira: 'クロワッサン', ja: 'パン',       price: 150 },
+            { id: 'onigiri',  emoji: '🍙', hira: 'おにぎり',     ja: 'おにぎり',   price: 130 },
+            { id: 'milk',     emoji: '🥛', hira: 'ぎゅうにゅう', ja: '牛乳',       price: 180 },
+            { id: 'banana',   emoji: '🍌', hira: 'バナナ',       ja: 'バナナ',     price: 140 },
+            { id: 'juice',    emoji: '🧃', hira: 'ジュース',     ja: 'ジュース',   price: 110 },
+            { id: 'pudding',  emoji: '🍮', hira: 'プリン',       ja: 'プリン',     price: 160 },
+            { id: 'candy',    emoji: '🍬', hira: 'あめだま',     ja: 'あめ玉',     price: 30  },
+            { id: 'cookie',   emoji: '🍪', hira: 'クッキー',     ja: 'クッキー',   price: 60  },
+            { id: 'bento',    emoji: '🍱', hira: 'おべんとう',   ja: 'お弁当',     price: 480 },
+            { id: 'cake',     emoji: '🍰', hira: 'ケーキ',       ja: 'ケーキ',     price: 350 },
+            { id: 'icecream', emoji: '🍦', hira: 'アイス',       ja: 'アイス',     price: 210 },
+            { id: 'choco',    emoji: '🍫', hira: 'チョコ',       ja: 'チョコ',     price: 85  },
+            { id: 'ramune',   emoji: '🫧', hira: 'ラムネ',       ja: 'ラムネ',     price: 45  }
+        ];
+
+        const BUDGET_MISSIONS = [
+            {
+                icon: '🍛',
+                limit: 500,
+                requiredCount: 3,
+                hira: '500えん いないで カレーの ざいりょうを 3つ えらぼう！',
+                ja: '500円 以内で カレーの 材料を 3つ 選ぼう！',
+                items: [
+                    { id: 'carrot', emoji: '🥕', hira: 'にんじん',     ja: 'にんじん',   price: 110 },
+                    { id: 'potato', emoji: '🥔', hira: 'じゃがいも',   ja: 'じゃがいも', price: 130 },
+                    { id: 'onion',  emoji: '🧅', hira: 'たまねぎ',     ja: 'たまねぎ',   price: 120 },
+                    { id: 'meat',   emoji: '🥩', hira: 'おにく',       ja: 'お肉',       price: 260 },
+                    { id: 'roux',   emoji: '🍛', hira: 'カレールー',   ja: 'カレールー', price: 190 }
+                ]
+            },
+            {
+                icon: '🧺',
+                limit: 500,
+                requiredCount: 3,
+                hira: '500えん いないで おやつを 3つ えらぼう！',
+                ja: '500円 以内で おやつを 3つ 選ぼう！',
+                items: [
+                    { id: 'donut',  emoji: '🍩', hira: 'ドーナツ',     ja: 'ドーナツ',   price: 140 },
+                    { id: 'juice2', emoji: '🧃', hira: 'ジュース',     ja: 'ジュース',   price: 110 },
+                    { id: 'senbei', emoji: '🍘', hira: 'おせんべい',   ja: 'おせんべい', price: 90  },
+                    { id: 'parfait',emoji: '🍨', hira: 'パフェ',       ja: 'パフェ',     price: 290 },
+                    { id: 'pud2',   emoji: '🍮', hira: 'プリン',       ja: 'プリン',     price: 150 }
+                ]
+            },
+            {
+                icon: '🍱',
+                limit: 1000,
+                requiredCount: 3,
+                hira: '1000えん いないで ピクニックの ランチを 3つ えらぼう！',
+                ja: '1000円 以内で ピクニックの ランチを 3つ 選ぼう！',
+                items: [
+                    { id: 'sand',   emoji: '🥪', hira: 'サンドイッチ', ja: 'サンドイッチ', price: 320 },
+                    { id: 'bento2', emoji: '🍱', hira: 'おべんとう',   ja: 'お弁当',       price: 480 },
+                    { id: 'tea',    emoji: '🍵', hira: 'おちゃ',       ja: 'お茶',         price: 130 },
+                    { id: 'melon',  emoji: '🍈', hira: 'メロン',       ja: 'メロン',       price: 450 },
+                    { id: 'fried',  emoji: '🍗', hira: 'からあげ',     ja: 'からあげ',     price: 240 }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 深海生物 100種類 データベース＆SVGイラスト生成
+        // ==========================================
+        const RAW_CREATURES = [
+            // No.001 - 020
+            { hira: 'メンダコ', ja: 'メンダコ', type: 'octopus', c1: '#fb7185', c2: '#fda4af', glow: '#fef08a', depth: '200m〜1,000m', rarity: 3, descHira: 'みみのような ヒレを パタパタさせて およぐ、深海の アイドル。ぺちゃんこに なる すがたが とても かわいいよ！', descJa: '耳のようなヒレをパタパタさせて泳ぐ、深海のアイドル。ぺちゃんこになる姿がとてもかわいいよ！' },
+            { hira: 'ダイオウイカ', ja: 'ダイオウイカ', type: 'squid', c1: '#dc2626', c2: '#f87171', glow: '#38bdf8', depth: '600m〜1,000m', rarity: 3, descHira: 'ぜんちょう 10メートルを こえる 世界さいだい級の イカ。バスケットボールくらい おおきな 目を もっているよ！', descJa: '全長10メートルを超える世界最大級のイカ。バスケットボールくらい大きな目を持っているよ！' },
+            { hira: 'リュウグウノツカイ', ja: 'リュウグウノツカイ', type: 'ribbon', c1: '#e2e8f0', c2: '#f43f5e', glow: '#67e8f9', depth: '200m〜1,000m', rarity: 3, descHira: 'ぎんいろの ながい からだと あかい たてがみが うつくしい 深海魚。りゅうぐうじょうの つかいと よばれているよ。', descJa: '銀色の長い体と赤いタテガミが美しい深海魚。竜宮城の使いと呼ばれているよ。' },
+            { hira: 'チョウチンアンコウ', ja: 'チョウチンアンコウ', type: 'angler', c1: '#4c1d95', c2: '#7c3aed', glow: '#fde047', depth: '1,000m〜3,000m', rarity: 3, descHira: 'あたまの さきに ひかる ちょうちんを もつ 魚の おかあさん。まっくらな 海で ひかりを つかって エサを おびきよせるよ。', descJa: '頭の先に光る提灯を持つ魚のお母さん。真っ暗な海で光を使ってエサをおびき寄せるよ。' },
+            { hira: 'シーラカンス', ja: 'シーラカンス', type: 'fish', c1: '#1d4ed8', c2: '#60a5fa', glow: '#bae6fd', depth: '150m〜700m', rarity: 3, descHira: '3おく5000まんねん まえから すがたが かわらない「いきた かせき」。てあしのような じょうぶな ヒレが あるよ！', descJa: '3億5000万年前から姿が変わらない「生きた化石」。手足のような丈夫なヒレがあるよ！' },
+            { hira: 'ラブカ', ja: 'ラブカ', type: 'shark', c1: '#475569', c2: '#94a3b8', glow: '#f43f5e', depth: '500m〜1,000m', rarity: 3, descHira: 'ウナギのように ほそながい からだを もつ むかしの サメ。えらの フリルが 6ついも ならんでいるのが とくちょうだよ。', descJa: 'ウナギのように細長い体を持つ昔のサメ。エラのフリルが6対も並んでいるのが特徴だよ。' },
+            { hira: 'ミツクリザメ', ja: 'ミツクリザメ', type: 'shark', c1: '#f472b6', c2: '#fbcfe8', glow: '#fef08a', depth: '200m〜1,300m', rarity: 3, descHira: 'ながく とがった はなの したから、アゴが びよーん と とびだす サメ。「ゴブリンシャーク」とも よばれているよ！', descJa: '長く尖った鼻の下から、アゴがびよーんと飛び出すサメ。「ゴブリンシャーク」とも呼ばれているよ！' },
+            { hira: 'ダイオウグソクムシ', ja: 'ダイオウグソクムシ', type: 'isopod', c1: '#a8a29e', c2: '#d6d3d1', glow: '#38bdf8', depth: '200m〜1,000m', rarity: 3, descHira: 'ダンゴムシの なかまで せかい いちばん おおきい 深海の そうじやさん。5ねんいじょう エサを たべずに いきた きろくも！', descJa: 'ダンゴムシの仲間で世界一番大きい深海の掃除屋さん。5年以上エサを食べずに生きた記録も！' },
+            { hira: 'オウムガイ', ja: 'オウムガイ', type: 'octopus', c1: '#f59e0b', c2: '#fef3c7', glow: '#38bdf8', depth: '100m〜600m', rarity: 2, descHira: 'うずまきもようの カラを せおった イカや タコの なかま。カラの なかに くうきを ためて うかんだり しずんだり するよ。', descJa: '渦巻き模様の殻を背負ったイカやタコの仲間。殻の中に空気をためて浮かんだり沈んだりよ。' },
+            { hira: 'ニュウドウカジカ', ja: 'ニュウドウカジカ', type: 'fish', c1: '#fda4af', c2: '#fecdd3', glow: '#fef08a', depth: '600m〜1,200m', rarity: 2, descHira: 'おおきな おはなと ぷよぷよの からだを もつ ユーモラスな 魚。深海では ふつうの 魚の かたちを しているんだよ。', descJa: '大きなお鼻とぷよぷよの体を持つユーモラスな魚。深海では普通の魚の形をしているんだよ。' },
+            { hira: 'デメニギス', ja: 'デメニギス', type: 'fish', c1: '#1e293b', c2: '#38bdf8', glow: '#4ade80', depth: '400m〜800m', rarity: 3, descHira: 'あたまが とうめいな ドームに なっていて、なかに みどりいろの つつがた 目が 2つ 入っている ふしぎな 魚！', descJa: '頭が透明なドームになっていて、中に緑色の筒型目が2つ入っている不思議な魚！' },
+            { hira: 'フクロウナギ', ja: 'フクロウナギ', type: 'eel', c1: '#312e81', c2: '#6366f1', glow: '#f43f5e', depth: '500m〜3,000m', rarity: 2, descHira: 'からだの はんぶんくらい おおきく ひらく ペリカンのような 口を もつ 魚。しっぽの さきが あかく ひかるよ！', descJa: '体の半分くらい大きく開くペリカンのような口を持つ魚。しっぽの先が赤く光るよ！' },
+            { hira: 'センジュナマコ', ja: 'センジュナマコ', type: 'isopod', c1: '#e879f9', c2: '#f5d0fe', glow: '#a5f3fc', depth: '3,000m〜6,000m', rarity: 2, descHira: 'かいていの どろの うえを たくさんの あしで テクテク あるく ナマコ。ちょう深海の おそうじ名人だよ。', descJa: '海底の泥の上をたくさんの足でテクテク歩くナマコ。超深海のお掃除名人だよ。' },
+            { hira: 'ユノハナガニ', ja: 'ユノハナガニ', type: 'crab', c1: '#f8fafc', c2: '#cbd5e1', glow: '#fb923c', depth: '400m〜1,600m', rarity: 2, descHira: 'かいていの あつい おんせん（ねっすいふんしゅつこう）の まわりに すむ しろい カニ。目が たいかして いるよ。', descJa: '海底の熱い温泉（熱水噴出孔）の周りに住む白いカニ。目が退化しているよ。' },
+            { hira: 'スケーリーフット', ja: 'スケーリーフット', type: 'isopod', c1: '#334155', c2: '#94a3b8', glow: '#facc15', depth: '2,400m〜2,900m', rarity: 3, descHira: 'あしに てつ（硫化鉄）の ウロコを まとった せかいで ただひとつの 巻き貝！じしゃくに くっつく すごい よろいを もつよ。', descJa: '足に鉄（硫化鉄）のウロコをまとった世界でただ一つの巻き貝！磁石にくっつくすごい鎧を持つよ。' },
+            { hira: 'ジュウモンジダコ', ja: 'ジュウモンジダコ', type: 'octopus', c1: '#fb923c', c2: '#fed7aa', glow: '#fef08a', depth: '1,000m〜4,000m', rarity: 2, descHira: 'ディズニーの キャラクター「ダンボ」のような おおきな みみヒレを もつ タコ。ゆったり そらを とぶように およぐよ。', descJa: 'ディズニーのキャラクター「ダンボ」のような大きな耳ヒレを持つタコ。ゆったり空を飛ぶように泳ぐよ。' },
+            { hira: 'ブロブフィッシュ', ja: 'ブロブフィッシュ', type: 'fish', c1: '#f9a8d4', c2: '#fce7f3', glow: '#fde047', depth: '600m〜1,200m', rarity: 2, descHira: 'うきぶくろの かわりに ゼリーのような かるい からだで うかんでいる 魚。のんびり エサが ちかづくのを まつよ。', descJa: '浮き袋の代わりにゼリーのような軽い体で浮かんでいる魚。のんびりエサが近づくのを待つよ。' },
+            { hira: 'テンガイハタ', ja: 'テンガイハタ', type: 'ribbon', c1: '#cbd5e1', c2: '#f43f5e', glow: '#38bdf8', depth: '200m〜800m', rarity: 2, descHira: 'ひらひらと おうぎのように ひろがる あかい ヒレを もつ ぎんいろの 魚。りゅうぐうのつかい の 親戚だよ。', descJa: 'ひらひらと扇のように広がる赤いヒレを持つ銀色の魚。リュウグウノツカイの親戚だよ。' },
+            { hira: 'サケガシラ', ja: 'サケガシラ', type: 'ribbon', c1: '#94a3b8', c2: '#e2e8f0', glow: '#fb7185', depth: '200m〜1,000m', rarity: 1, descHira: 'ペラペラに うすくて ながい ぎんいろの からだを もつ 深海魚。こどもの ころは とても ながい ヒレを なびかせるよ。', descJa: 'ペラペラに薄くて長い銀色の体を持つ深海魚。子供の頃はとっても長いヒレをなびかせるよ。' },
+            { hira: 'オニキンメ', ja: 'オニキンメ', type: 'fish', c1: '#7f1d1d', c2: '#b91c1c', glow: '#fef08a', depth: '500m〜5,000m', rarity: 2, descHira: 'からだの おおきさに くらべて せかいで いちばん ながい キバを もつ 魚！くちを とじるため 頭蓋骨に あなが あるよ。', descJa: '体の大きさに比べて世界で一番長いキバを持つ魚！口を閉じるため頭蓋骨に穴があるよ。' },
+
+            // No.021 - 040
+            { hira: 'ホウライエソ', ja: 'ホウライエソ', type: 'fish', c1: '#0f172a', c2: '#334155', glow: '#38bdf8', depth: '500m〜2,500m', rarity: 2, descHira: 'おなかに たくさんの 発光器が ならび、せびれの ながい トゲの さきも ひかる 深海の ハンターだよ。', descJa: 'お腹にたくさんの発光器が並び、背びれの長いトゲの先も光る深海のハンターだよ。' },
+            { hira: 'ギンザメ', ja: 'ギンザメ', type: 'shark', c1: '#94a3b8', c2: '#f1f5f9', glow: '#67e8f9', depth: '200m〜1,000m', rarity: 2, descHira: 'ウサギのような まえ歯と つるつるの ぎんいろの はだを もつ サメの なかま。むなびれを 羽のように はばたかせて およぐよ。', descJa: 'ウサギのような前歯とつるつるの銀色の肌を持つサメの仲間。胸びれを羽のように羽ばたかせて泳ぐよ。' },
+            { hira: 'ゾウギンザメ', ja: 'ゾウギンザメ', type: 'shark', c1: '#cbd5e1', c2: '#94a3b8', glow: '#fde047', depth: '200m〜500m', rarity: 2, descHira: 'ゾウの はなのように ながく のびた クチバシで、かいていの すなの なかに かくれた 貝を さがしだすよ！', descJa: 'ゾウの鼻のように長く伸びたクチバシで、海底の砂の中に隠れた貝を探し出すよ！' },
+            { hira: 'カグラザメ', ja: 'カグラザメ', type: 'shark', c1: '#57534e', c2: '#a8a29e', glow: '#4ade80', depth: '200m〜2,000m', rarity: 2, descHira: 'ふつうの サメは えらが 5つだけど、カグラザメは 6つ ある こだいの サメ。みどりいろに ひかる きれいな 目を もつよ。', descJa: '普通のサメはエラが5つだけど、カグラザメは6つある古代のサメ。緑色に光るきれいな目を持つよ。' },
+            { hira: 'オンデンザメ', ja: 'オンデンザメ', type: 'shark', c1: '#334155', c2: '#64748b', glow: '#93c5fd', depth: '500m〜2,000m', rarity: 2, descHira: 'つめたい 深海を ゆっくり ゆったり およぐ 6メートルいじょうの おおきな サメ。すいみんザメとも よばれるよ。', descJa: '冷たい深海をゆっくりゆったり泳ぐ6メートル以上の大きなサメ。スイミンザメとも呼ばれるよ。' },
+            { hira: 'メガマウスザメ', ja: 'メガマウスザメ', type: 'shark', c1: '#1e293b', c2: '#475569', glow: '#fef08a', depth: '150m〜1,000m', rarity: 3, descHira: 'とっても おおきな 口の まわりが しろく ひかって、プランクトンを あつめて たべる おとなしい ちょうレアな サメ！', descJa: 'とっても大きな口の周りが白く光って、プランクトンを集めて食べるおとなしい超レアなサメ！' },
+            { hira: 'ダルマザメ', ja: 'ダルマザメ', type: 'shark', c1: '#78350f', c2: '#b45309', glow: '#4ade80', depth: '200m〜3,500m', rarity: 2, descHira: 'おなかを みどりいろに ひからせて おおきな 魚や クジラを さそい、クッキーの かたぬきみたいに まるく かじりとるよ！', descJa: 'お腹を緑色に光らせて大きな魚やクジラを誘い、クッキーの型抜きみたいに丸くかじり取るよ！' },
+            { hira: 'ミズウオ', ja: 'ミズウオ', type: 'fish', c1: '#64748b', c2: '#cbd5e1', glow: '#38bdf8', depth: '200m〜1,500m', rarity: 1, descHira: 'ほたての 貝がらのように おおきく ひろがる せびれと、するどい キバを もつ 魚。なんでも まるのみにする くいしんぼう！', descJa: 'ホタテの貝殻のように大きく広がる背びれと、鋭いキバを持つ魚。何でも丸呑みにする食いしん坊！' },
+            { hira: 'アブラボウズ', ja: 'アブラボウズ', type: 'fish', c1: '#1e3a8a', c2: '#3b82f6', glow: '#bae6fd', depth: '400m〜1,000m', rarity: 1, descHira: 'からだじゅうに たっぷりの あぶらを ためこんだ おおきな 深海魚。2メートル近くまで おおきく そだつよ！', descJa: '体中にたっぷりの脂をため込んだ大きな深海魚。2メートル近くまで大きく育つよ！' },
+            { hira: 'バラムツ', ja: 'バラムツ', type: 'fish', c1: '#312e81', c2: '#4f46e5', glow: '#fde047', depth: '200m〜800m', rarity: 1, descHira: 'うろこが バラの トゲのように ざらざらしている 深海の こうそくスイマー。夜になると あさい うみまで エサを さがしに くるよ。', descJa: 'ウロコがバラのトゲのようにザラザラしている深海の高速スイマー。夜になると浅い海までエサを探しに来るよ。' },
+            { hira: 'キンメダイ', ja: 'キンメダイ', type: 'fish', c1: '#ef4444', c2: '#fca5a5', glow: '#fef08a', depth: '200m〜800m', rarity: 1, descHira: 'まっかな からだと、ひかりを はんしゃして きんいろに かがやく おおきな 目が じまんの きれいな 深海魚だよ。', descJa: '真っ赤な体と、光を反射して金色に輝く大きな目が自慢のきれいな深海魚だよ。' },
+            { hira: 'ノドグロ（アカムツ）', ja: 'ノドグロ（アカムツ）', type: 'fish', c1: '#f87171', c2: '#fecaca', glow: '#fde047', depth: '100m〜400m', rarity: 2, descHira: 'のどの おくが まっくろなことから「ノドグロ」と よばれる 高級魚。あぶらが のっていて とても おいしい 魚だよ。', descJa: '喉の奥が真っ黒なことから「ノドグロ」と呼ばれる高級魚。脂がのっていてとても美味しい魚だよ。' },
+            { hira: 'タカアシガニ', ja: 'タカアシガニ', type: 'crab', c1: '#ea580c', c2: '#fdba74', glow: '#fef08a', depth: '150m〜600m', rarity: 3, descHira: 'あしを ひろげると 3メートルを こえる せかいで いちばん おおきな カニ！日本の すいぞくかんでも 大人気だよ。', descJa: '足を広げると3メートルを超える世界で一番大きなカニ！日本の水族館でも大人気だよ。' },
+            { hira: 'イバラガニ', ja: 'イバラガニ', type: 'crab', c1: '#b91c1c', c2: '#f87171', glow: '#fde047', depth: '300m〜1,000m', rarity: 1, descHira: 'からだじゅうが するどい トゲトゲで おおわれた タラバガニの なかま。トゲで 敵から みを まもっているよ。', descJa: '体中が鋭いトゲトゲで覆われたタラバガニの仲間。トゲで敵から身を守っているよ。' },
+            { hira: 'ゴエモンコシオリエビ', ja: 'ゴエモンコシオリエビ', type: 'crab', c1: '#f1f5f9', c2: '#cbd5e1', glow: '#fb923c', depth: '1,000m〜2,000m', rarity: 2, descHira: 'むねの けに バクテリアを そだてて たべる、かいていおんせんの じゅうにん。あつい おゆの ちかくで くらしているよ。', descJa: '胸の毛にバクテリアを育てて食べる、海底温泉の住人。熱いお湯の近くで暮らしているよ。' },
+            { hira: 'オオグチボヤ', ja: 'オオグチボヤ', type: 'jelly', c1: '#e0f2fe', c2: '#7dd3fc', glow: '#38bdf8', depth: '200m〜1,000m', rarity: 2, descHira: 'とうめいな ゼリーのような からだで おおきな 口を パカッと あけている 生き物。入ってきた プランクトンを キャッチするよ！', descJa: '透明なゼリーのような体で大きな口をパカッと開けている生き物。入ってきたプランクトンをキャッチするよ！' },
+            { hira: 'カイロウドウケツ', ja: 'カイロウドウケツ', type: 'jelly', c1: '#f8fafc', c2: '#e2e8f0', glow: '#a5f3fc', depth: '200m〜1,000m', rarity: 2, descHira: 'ガラスのような しろい カゴの なかに、エビの カップルが ずっと 仲良く すむことから けっこんの おいわいにも つかわれるよ。', descJa: 'ガラスのような白いカゴの中に、エビのカップルがずっと仲良く住むことから結婚のお祝いにも使われるよ。' },
+            { hira: 'ガラスカイメン', ja: 'ガラスカイメン', type: 'jelly', c1: '#cffafe', c2: '#67e8f9', glow: '#ffffff', depth: '300m〜3,000m', rarity: 1, descHira: 'ケイ酸という ガラスと おなじ せいぶんで できた ほねを もつ 生き物。なかに ひかりを とおす 性質が あるよ！', descJa: 'ケイ酸というガラスと同じ成分でできた骨を持つ生き物。中に光を通す性質があるよ！' },
+            { hira: 'ウミユリ', ja: 'ウミユリ', type: 'jelly', c1: '#facc15', c2: '#fef08a', glow: '#fde047', depth: '200m〜5,000m', rarity: 1, descHira: 'ゆりの はなのように きれいな すがたを しているけれど、じつは ヒトデや ウニの なかまの どうぶつなんだよ！', descJa: 'ユリの花のようにきれいな姿をしているけれど、実はヒトデやウニの仲間の動物なんだよ！' },
+            { hira: 'テヅルモヅル', ja: 'テヅルモヅル', type: 'jelly', c1: '#f97316', c2: '#fdba74', glow: '#fef08a', depth: '150m〜1,000m', rarity: 1, descHira: 'うでが なんばんにも えだわかれして、あみのように ひろげて プランクトンを つかまえる ヒトデの なかまだよ。', descJa: '腕が何本にも枝分かれして、網のように広げてプランクトンを捕まえるヒトデの仲間だよ。' },
+
+            // No.041 - 060
+            { hira: 'クモヒトデ', ja: 'クモヒトデ', type: 'jelly', c1: '#fb7185', c2: '#fecdd3', glow: '#fef08a', depth: '100m〜6,000m', rarity: 1, descHira: 'ほそながい 5ほんの うでを くねくね うごかして、かいていを すばやく はしりまわる ヒトデの なかまだよ。', descJa: '細長い5本の腕をくねくね動かして、海底を素早く走り回るヒトデの仲間だよ。' },
+            { hira: 'ヒメカンテンナマコ', ja: 'ヒメカンテンナマコ', type: 'isopod', c1: '#c084fc', c2: '#e9d5ff', glow: '#f0abfc', depth: '1,000m〜4,000m', rarity: 2, descHira: 'かんてんのように プルプルで とうめいな からだを もつ ナマコ。なかの ちょうまで すけて みえるよ！', descJa: '寒天のようにプルプルで透明な体を持つナマコ。中の腸まで透けて見えるよ！' },
+            { hira: 'ユメナマコ', ja: 'ユメナマコ', type: 'isopod', c1: '#ec4899', c2: '#f9a8d4', glow: '#fef08a', depth: '500m〜3,000m', rarity: 2, descHira: 'ドレスの スカートのような ヒレを ひらひらさせて、かいていから うかびあがって およぐ ゆめのような ナマコだよ。', descJa: 'ドレスのスカートのようなヒレをひらひらさせて、海底から浮かび上がって泳ぐ夢のようなナマコだよ。' },
+            { hira: 'コウモリダコ', ja: 'コウモリダコ', type: 'octopus', c1: '#991b1b', c2: '#ef4444', glow: '#38bdf8', depth: '600m〜1,200m', rarity: 3, descHira: 'イカと タコの そせんに ちかい「いきた かせき」。スミの かわりに あおく ひかる ねばねばの こなを だして みを まもるよ！', descJa: 'イカとタコの祖先に近い「生きた化石」。スミの代わりに青く光るネバネバの粉を出して身を守るよ！' },
+            { hira: 'カンテンダコ', ja: 'カンテンダコ', type: 'octopus', c1: '#bae6fd', c2: '#e0f2fe', glow: '#ffffff', depth: '300m〜2,000m', rarity: 2, descHira: 'からだの ほとんどが 水分と ゼリーで できた とうめいな おおきい タコ。海の中では ほとんど すがたが みえないよ。', descJa: '体のほとんどが水分とゼリーでできた透明な大きいタコ。海の中ではほとんど姿が見えないよ。' },
+            { hira: 'ミズダコ', ja: 'ミズダコ', type: 'octopus', c1: '#dc2626', c2: '#fca5a5', glow: '#fde047', depth: '100m〜1,500m', rarity: 1, descHira: 'うでを ひろげると 3メートルいじょうに なる せかいさいだい級の タコ。あたまが よくて ビンの フタも あけられるよ！', descJa: '腕を広げると3メートル以上になる世界最大級のタコ。頭がよくてビンのフタも開けられるよ！' },
+            { hira: 'アカイカ', ja: 'アカイカ', type: 'squid', c1: '#b91c1c', c2: '#f87171', glow: '#38bdf8', depth: '200m〜1,000m', rarity: 1, descHira: 'あかむらさきいろの つよい からだを もつ おおきな イカ。うみの なかを すばやく およいで 移動するよ。', descJa: '赤紫色の強い体を持つ大きなイカ。海の中を素早く泳いで移動するよ。' },
+            { hira: 'ソデイカ', ja: 'ソデイカ', type: 'squid', c1: '#f43f5e', c2: '#fda4af', glow: '#fef08a', depth: '200m〜800m', rarity: 1, descHira: 'きものの「そで」のような おおきな ヒレを もつ 1メートルほどの イカ。おすし屋さんの イカの ネタとしても 有名だよ。', descJa: '着物の「袖」のような大きなヒレを持つ1メートルほどのイカ。お寿司屋さんのイカのネタとしても有名だよ。' },
+            { hira: 'ユウレイイカ', ja: 'ユウレイイカ', type: 'squid', c1: '#e0f2fe', c2: '#94a3b8', glow: '#67e8f9', depth: '500m〜2,000m', rarity: 2, descHira: 'しろっぽくて ほそながく、ゆうれいのように ゆらゆら ただよう イカ。ながい しっぽの ような まくを もっているよ。', descJa: '白っぽくて細長く、幽霊のようにゆらゆら漂うイカ。長いしっぽのような膜を持っているよ。' },
+            { hira: 'ホタルイカ', ja: 'ホタルイカ', type: 'squid', c1: '#2563eb', c2: '#60a5fa', glow: '#38bdf8', depth: '200m〜600m', rarity: 2, descHira: 'からだじゅうに 約1,000この 発光器を もち、あおく うつくしく ひかる ちいさな イカ。はるになると 富山湾に あつまるよ。', descJa: '体中に約1,000個の発光器を持ち、青く美しく光る小さなイカ。春になると富山湾に集まるよ。' },
+            { hira: 'ヒカリキンメダイ', ja: 'ヒカリキンメダイ', type: 'fish', c1: '#1e1b4b', c2: '#312e81', glow: '#4ade80', depth: '100m〜400m', rarity: 2, descHira: '目の したに バクテリアが すむ ポケットを もち、ヘッドライトのように ひかりを パチパチ 点滅させて くらすよ！', descJa: '目の下にバクテリアが住むポケットを持ち、ヘッドライトのように光をパチパチ点滅させて暮らすよ！' },
+            { hira: 'ハダカイワシ', ja: 'ハダカイワシ', type: 'fish', c1: '#1e3a8a', c2: '#3b82f6', glow: '#38bdf8', depth: '200m〜1,000m', rarity: 1, descHira: 'ウロコが とれやすくて はだかのように みえる 魚。夜になると 海面ちかくまで だいしゅうだんで 上がってくるよ。', descJa: 'ウロコが取れやすくて裸のように見える魚。夜になると海面近くまで大集団で上がってくるよ。' },
+            { hira: 'チョウチンハダカ', ja: 'チョウチンハダカ', type: 'fish', c1: '#0f172a', c2: '#475569', glow: '#fde047', depth: '300m〜1,200m', rarity: 1, descHira: 'はなの さきに おおきな 発光器を もつ ハダカイワシの なかま。まっくらな 海で まえを てらしながら およぐよ。', descJa: '鼻の先に大きな発光器を持つハダカイワシの仲間。真っ暗な海で前を照らしながら泳ぐよ。' },
+            { hira: 'ヨコエソ', ja: 'ヨコエソ', type: 'fish', c1: '#334155', c2: '#64748b', glow: '#67e8f9', depth: '300m〜1,500m', rarity: 1, descHira: 'ちいさいけれど 地球の 海で いちばん かずが おおい せきついどうぶつ とも いわれる、おなかが ひかる 魚だよ。', descJa: '小さいけれど地球の海で一番数が多い脊椎動物とも言われる、お腹が光る魚だよ。' },
+            { hira: 'ムネエソ', ja: 'ムネエソ', type: 'fish', c1: '#cbd5e1', c2: '#94a3b8', glow: '#38bdf8', depth: '200m〜1,000m', rarity: 2, descHira: 'オノのように ひらべったい ぎんいろの からだを もつ 魚。おなかを あおく ひからせて 下からの てきに すがたを けすよ！', descJa: 'オノのように平べったい銀色の体を持つ魚。お腹を青く光らせて下からの敵に姿を消すよ！' },
+            { hira: 'フサアンコウ', ja: 'フサアンコウ', type: 'angler', c1: '#ea580c', c2: '#fb923c', glow: '#fef08a', depth: '200m〜800m', rarity: 1, descHira: 'からだじゅうに フサフサの ひげのような かざりを つけた オレンジいろの アンコウ。かいていで じっと エサを まつよ。', descJa: '体中にフサフサのヒゲのような飾りをつけたオレンジ色のアンコウ。海底でじっとエサを待つよ。' },
+            { hira: 'ビワアンコウ', ja: 'ビワアンコウ', type: 'angler', c1: '#1e1b4b', c2: '#4338ca', glow: '#fde047', depth: '500m〜2,000m', rarity: 2, descHira: 'がっきの「ビワ」に にた まるっこい からだに、ながい つりざおを もつ チョウチンアンコウの なかまだよ。', descJa: '楽器の「ビワ」に似た丸っこい体に、長い釣り竿を持つチョウチンアンコウの仲間だよ。' },
+            { hira: 'ミドリフサアンコウ', ja: 'ミドリフサアンコウ', type: 'angler', c1: '#15803d', c2: '#4ade80', glow: '#fef08a', depth: '150m〜600m', rarity: 1, descHira: 'うすい みどりいろの まるい からだを もつ アンコウの なかま。むなびれを 手のように つかって かいていを あるくよ。', descJa: '薄い緑色の丸い体を持つアンコウの仲間。胸びれを手のように使って海底を歩くよ。' },
+            { hira: 'アカグツ', ja: 'アカグツ', type: 'angler', c1: '#dc2626', c2: '#f87171', glow: '#fef08a', depth: '100m〜500m', rarity: 2, descHira: 'まっかな まるい おまんじゅうの ような すがたで、ヒレを あしのように つかって かいていを トコトコ あるく かわいい 魚！', descJa: '真っ赤な丸いおまんじゅうのような姿で、ヒレを足のように使って海底をトコトコ歩くかわいい魚！' },
+            { hira: 'キアンコウ', ja: 'キアンコウ', type: 'angler', c1: '#78350f', c2: '#b45309', glow: '#fef08a', depth: '100m〜500m', rarity: 1, descHira: 'ふゆの おなべで 有名な「あんこう」の なかま。おおきな 口を あけて ちかづいた 魚を 一瞬で すいこむよ！', descJa: '冬のお鍋で有名な「あんこう」の仲間。大きな口を開けて近づいた魚を一瞬で吸い込むよ！' },
+
+            // No.061 - 080
+            { hira: 'ヘコアユ', ja: 'ヘコアユ', type: 'fish', c1: '#facc15', c2: '#fef08a', glow: '#ffffff', depth: '50m〜300m', rarity: 1, descHira: 'あたまを 下に むけて、まるで ぼうのように たてに なって およぐ おもしろい 魚！海草の まねを しているよ。', descJa: '頭を下に向けて、まるで棒のように縦になって泳ぐ面白い魚！海草のマネをしているよ。' },
+            { hira: 'サギフエ', ja: 'サギフエ', type: 'fish', c1: '#f43f5e', c2: '#fda4af', glow: '#fde047', depth: '100m〜600m', rarity: 1, descHira: 'ながい ふえのような 口と、せなかの ながい トゲを もつ ピンクいろの 魚。ちいさな エビなどを チュッと すいこむよ。', descJa: '長い笛のような口と、背中の長いトゲを持つピンク色の魚。小さなエビなどをチュッと吸い込むよ。' },
+            { hira: 'マツカサウオ', ja: 'マツカサウオ', type: 'fish', c1: '#eab308', c2: '#fde047', glow: '#4ade80', depth: '50m〜250m', rarity: 2, descHira: 'まつぼっくりの ように かたい ウロコに おおわれ、アゴの したに みどりいろに ひかる バクテリアを 飼っている 魚だよ！', descJa: '松ぼっくりのように硬いウロコに覆われ、アゴの下に緑色に光るバクテリアを飼っている魚だよ！' },
+            { hira: 'ボウエンギョ', ja: 'ボウエンギョ', type: 'fish', c1: '#334155', c2: '#94a3b8', glow: '#38bdf8', depth: '500m〜2,000m', rarity: 2, descHira: 'まえに むかって びよーんと とびだした ぼうえんきょう みたいな 目を もつ 魚。うえからの わずかな ひかりを さがすよ。', descJa: '前に向かってびよーんと飛び出した望遠鏡みたいな目を持つ魚。上からのわずかな光を探すよ。' },
+            { hira: 'クジラウオ', ja: 'クジラウオ', type: 'fish', c1: '#be123c', c2: '#fb7185', glow: '#fde047', depth: '1,000m〜3,500m', rarity: 2, descHira: 'ちいさいけれど クジラに そっくりな まるい あたまと おおきな 口を もつ まっかな 深海魚だよ。', descJa: '小さいけれどクジラにそっくりな丸い頭と大きな口を持つ真っ赤な深海魚だよ。' },
+            { hira: 'フクロウナギ（深層型）', ja: 'フクロウナギ（深層型）', type: 'eel', c1: '#1e1b4b', c2: '#3730a3', glow: '#f43f5e', depth: '1,500m〜4,000m', rarity: 2, descHira: 'さらに ふかい うみに すむ フクロウナギの なかま。おおきな 口を あみのように ひろげて エサを つかまえるよ。', descJa: 'さらに深い海に住むフクロウナギの仲間。大きな口を網のように広げてエサを捕まえるよ。' },
+            { hira: 'シギウナギ', ja: 'シギウナギ', type: 'eel', c1: '#475569', c2: '#cbd5e1', glow: '#38bdf8', depth: '300m〜2,000m', rarity: 2, descHira: 'とり の「シギ」のように 上下に そりかえった ながい クチバシを もつ、ひものように ほそい ウナギの なかまだよ。', descJa: '鳥の「シギ」のように上下に反り返った長いクチバシを持つ、ひものように細いウナギの仲間だよ。' },
+            { hira: 'ホラアナゴ', ja: 'ホラアナゴ', type: 'eel', c1: '#57534e', c2: '#a8a29e', glow: '#bae6fd', depth: '300m〜2,000m', rarity: 1, descHira: 'かいていの どろの なかに すむ アナゴの なかま。からだの ねばねばで どろが くっつかないように しているよ。', descJa: '海底の泥の中に住むアナゴの仲間。体のネバネバで泥がくっつかないようにしているよ。' },
+            { hira: 'コンゴウアナゴ', ja: 'コンゴウアナゴ', type: 'eel', c1: '#3f3f46', c2: '#71717a', glow: '#fde047', depth: '400m〜1,500m', rarity: 1, descHira: 'ダイヤモンド（こんごうせき）のように じょうぶな はだを もつ おおきな 深海アナゴだよ。', descJa: 'ダイヤモンド（金剛石）のように丈夫な肌を持つ大きな深海アナゴだよ。' },
+            { hira: 'ヌタウナギ', ja: 'ヌタウナギ', type: 'eel', c1: '#9f1239', c2: '#fda4af', glow: '#ffffff', depth: '100m〜1,000m', rarity: 2, descHira: 'アゴが ない むかしの 魚の なかま。敵におそわれると バケツ1ぱいぶんもの すごい スライム（ねばねば）を だして にげるよ！', descJa: 'アゴがない昔の魚の仲間。敵に襲われるとバケツ1杯分ものすごいスライム（ネバネバ）を出して逃げるよ！' },
+            { hira: 'メクラウナギ', ja: 'メクラウナギ', type: 'eel', c1: '#be185d', c2: '#f472b6', glow: '#fef08a', depth: '200m〜1,200m', rarity: 1, descHira: '目が かわの 下に かくれていて、はなの まわりの 6ぽんの ヒゲで エサを さがす ヌタウナギの なかまだよ。', descJa: '目が皮の下に隠れていて、鼻の周りの6本のヒゲでエサを探すヌタウナギの仲間だよ。' },
+            { hira: 'ギンポ', ja: 'ギンポ', type: 'eel', c1: '#ca8a04', c2: '#facc15', glow: '#fef08a', depth: '50m〜400m', rarity: 1, descHira: '細長い からだで 岩の すきまに かくれるのが とくいな 魚。てんぷらの ネタとしても とても おいしいよ。', descJa: '細長い体で岩の隙間に隠れるのが得意な魚。天ぷらのネタとしてもとても美味しいよ。' },
+            { hira: 'ゲンゲ', ja: 'ゲンゲ', type: 'eel', c1: '#93c5fd', c2: '#dbeafe', glow: '#ffffff', depth: '200m〜1,000m', rarity: 1, descHira: 'からだの まわりが ゼラチン質の ぷるぷるで おおわれた 魚。富山県などでは おみそしるに いれて たべるよ！', descJa: '体の周りがゼラチン質のぷるぷるで覆われた魚。富山県などではお味噌汁に入れて食べるよ！' },
+            { hira: 'コンニャクウオ', ja: 'コンニャクウオ', type: 'fish', c1: '#fbcfe8', c2: '#fce7f3', glow: '#38bdf8', depth: '500m〜2,000m', rarity: 2, descHira: 'おなべの「こんにゃく」のように ぷるぷるで とうめい感のある やわらかい 深海魚。おなかに 吸盤が あるよ！', descJa: 'お鍋の「こんにゃく」のようにぷるぷるで透明感のある柔らかい深海魚。お腹に吸盤があるよ！' },
+            { hira: 'クサウオ', ja: 'クサウオ', type: 'fish', c1: '#fda4af', c2: '#ffe4e6', glow: '#fef08a', depth: '100m〜800m', rarity: 1, descHira: 'オタマジャクシのように まるい あたまと ほそい しっぽを もつ 魚。おなかの 吸盤で 岩に ピタッと くっつくよ。', descJa: 'オタマジャクシのように丸い頭と細いしっぽを持つ魚。お腹の吸盤で岩にピタッとくっつくよ。' },
+            { hira: 'ダンゴウオ', ja: 'ダンゴウオ', type: 'fish', c1: '#f43f5e', c2: '#fda4af', glow: '#fef08a', depth: '50m〜300m', rarity: 2, descHira: 'おだんごのように コロコロ まるい ちいさな 魚。おなかの 吸盤で 海草や 岩に ちょこんと すわる すがたが 大人気！', descJa: 'お団子のようにコロコロ丸い小さな魚。お腹の吸盤で海草や岩にちょこんと座る姿が大人気！' },
+            { hira: 'シンカイヨロイダラ', ja: 'シンカイヨロイダラ', type: 'fish', c1: '#475569', c2: '#94a3b8', glow: '#67e8f9', depth: '2,000m〜6,000m', rarity: 2, descHira: '6,000メートルもの ちょう深海でも くらすことが できる タラの なかま。かたい ウロコの よろいを もつよ。', descJa: '6,000メートルもの超深海でも暮らすことができるタラの仲間。硬いウロコの鎧を持つよ。' },
+            { hira: 'ソコダラ', ja: 'ソコダラ', type: 'fish', c1: '#64748b', c2: '#cbd5e1', glow: '#38bdf8', depth: '300m〜3,000m', rarity: 1, descHira: 'おおきな あたまと、ネズミの しっぽのように ほそながい 体を もつ タラの なかま。かいていスレスレを およぐよ。', descJa: '大きな頭と、ネズミのしっぽのように細長い体を持つタラの仲間。海底スレスレを泳ぐよ。' },
+            { hira: 'イタチウオ', ja: 'イタチウオ', type: 'fish', c1: '#92400e', c2: '#d97706', glow: '#fef08a', depth: '100m〜600m', rarity: 1, descHira: 'どうぶつの イタチに ちょっと にた かおつきと ひげを もつ 魚。よるになると かっぱつに エサを さがすよ。', descJa: '動物のイタチにちょっと似た顔つきとヒゲを持つ魚。夜になると活発にエサを探すよ。' },
+            { hira: 'アシロ', ja: 'アシロ', type: 'fish', c1: '#78350f', c2: '#b45309', glow: '#fde047', depth: '200m〜1,000m', rarity: 1, descHira: 'アゴの したに 2ほんの ほそい ヒゲを もつ 深海魚。ヒゲを センサーのように つかって すなの なかの エサを さがすよ。', descJa: 'アゴの下に2本の細いヒゲを持つ深海魚。ヒゲをセンサーのように使って砂の中のエサを探すよ。' },
+
+            // No.081 - 100
+            { hira: 'チヒロザメ', ja: 'チヒロザメ', type: 'shark', c1: '#312e81', c2: '#6366f1', glow: '#38bdf8', depth: '500m〜2,000m', rarity: 2, descHira: '「千尋（せんひろ）＝とても ふかい うみ」という なまえの とおり、ふかい 海に すむ きれいな 目を もつ サメだよ。', descJa: '「千尋（せんひろ）＝とても深い海」という名前の通り、深い海に住むきれいな目を持つサメだよ。' },
+            { hira: 'ヘラツノザメ', ja: 'ヘラツノザメ', type: 'shark', c1: '#475569', c2: '#cbd5e1', glow: '#67e8f9', depth: '200m〜1,400m', rarity: 1, descHira: 'ヘラのように ひらべったい はなと、せびれに するどい トゲ（ツノ）を もつ 深海の サメだよ。', descJa: 'ヘラのように平べったい鼻と、背びれに鋭いトゲ（ツノ）を持つ深海のサメだよ。' },
+            { hira: 'ヨロイザメ', ja: 'ヨロイザメ', type: 'shark', c1: '#1e293b', c2: '#475569', glow: '#4ade80', depth: '200m〜1,500m', rarity: 2, descHira: 'からだじゅうに「よろい」の ような かたい ウロコを もち、おなかが ほんのり ひかる 1.5メートルほどの サメだよ。', descJa: '体中に「鎧」のような硬いウロコを持ち、お腹がほんのり光る1.5メートルほどのサメだよ。' },
+            { hira: 'カエルアンコウ', ja: 'カエルアンコウ', type: 'angler', c1: '#facc15', c2: '#fef08a', glow: '#fb7185', depth: '50m〜300m', rarity: 2, descHira: 'カエルのように ぽってりした すがたで、あたまの 疑似餌（ぎじえ）を ゆらゆら ゆらして 魚を つりあげる 名人だよ！', descJa: 'カエルのようにぽってりした姿で、頭の疑似餌（ぎじえ）をゆらゆら揺らして魚を釣り上げる名人だよ！' },
+            { hira: 'ハナオコゼ', ja: 'ハナオコゼ', type: 'angler', c1: '#ea580c', c2: '#fed7aa', glow: '#fef08a', depth: '50m〜250m', rarity: 1, descHira: 'ながれも（海草）に そっくりな ヒラヒラの もようを もち、かくれんぼが とっても じょうずな アンコウの なかまだよ。', descJa: '流れ藻（海草）にそっくりなヒラヒラの模様を持ち、かくれんぼがとっても上手なアンコウの仲間だよ。' },
+            { hira: 'オニダルマオコゼ', ja: 'オニダルマオコゼ', type: 'fish', c1: '#57534e', c2: '#78716c', glow: '#ef4444', depth: '50m〜200m', rarity: 2, descHira: 'ゴツゴツした 岩に そっくりな すがたで かくれている 魚。せびれの トゲに つよい どくを もつから さわっちゃ ダメだよ！', descJa: 'ゴツゴツした岩にそっくりな姿で隠れている魚。背びれのトゲに強い毒を持つから触っちゃダメだよ！' },
+            { hira: 'ミノカサゴ', ja: 'ミノカサゴ', type: 'fish', c1: '#dc2626', c2: '#ffffff', glow: '#fde047', depth: '50m〜250m', rarity: 2, descHira: 'しましまもようと 羽のように ひろがる ながい ヒレが とっても きれいな 魚。ヒレの さきには どくが あるよ。', descJa: 'しましま模様と羽のように広がる長いヒレがとってもきれいな魚。ヒレの先には毒があるよ。' },
+            { hira: 'フサカサゴ', ja: 'フサカサゴ', type: 'fish', c1: '#ef4444', c2: '#fca5a5', glow: '#fef08a', depth: '100m〜500m', rarity: 1, descHira: 'かおの まわりに フサフサの ひげのような かざりを もつ まっかな カサゴの なかまだよ。', descJa: '顔の周りにフサフサのヒゲのような飾りを持つ真っ赤なカサゴの仲間だよ。' },
+            { hira: 'ユメカサゴ', ja: 'ユメカサゴ', type: 'fish', c1: '#fb7185', c2: '#fecdd3', glow: '#fef08a', depth: '200m〜800m', rarity: 1, descHira: 'あざやかな オレンジピンクの からだを もつ きれいな 深海魚。「ノドグロ」と 同じように 口の なかが くろいよ。', descJa: '鮮やかなオレンジピンクの体を持つきれいな深海魚。「ノドグロ」と同じように口の中が黒いよ。' },
+            { hira: 'アコウダイ', ja: 'アコウダイ', type: 'fish', c1: '#dc2626', c2: '#f87171', glow: '#fde047', depth: '400m〜800m', rarity: 2, descHira: 'うみから 引き上げられると 水圧の ちがいで 目が とびだすことから「メヌケ」とも よばれる おおきな あかい 魚だよ。', descJa: '海から引き上げられると水圧の違いで目が飛び出すことから「メヌケ」とも呼ばれる大きな赤い魚だよ。' },
+            { hira: 'メヌケ', ja: 'メヌケ', type: 'fish', c1: '#b91c1c', c2: '#fca5a5', glow: '#fef08a', depth: '300m〜1,000m', rarity: 1, descHira: 'きたの つめたい 深海に すむ まっかな 高級魚。おおきく そだつと 1メートル近くにも なるよ！', descJa: '北の冷たい深海に住む真っ赤な高級魚。大きく育つと1メートル近くにもなるよ！' },
+            { hira: 'バケダラ', ja: 'バケダラ', type: 'fish', c1: '#334155', c2: '#94a3b8', glow: '#38bdf8', depth: '300m〜1,200m', rarity: 1, descHira: 'おばけのように おおきな 目と はなが とがった かおつきを もつ ソコダラの なかまだよ。', descJa: 'お化けのように大きな目と鼻が尖った顔つきを持つソコダラの仲間だよ。' },
+            { hira: 'ニギス', ja: 'ニギス', type: 'fish', c1: '#94a3b8', c2: '#e2e8f0', glow: '#bae6fd', depth: '150m〜500m', rarity: 1, descHira: '「キス」という 魚に にていて ぎんいろに かがやく ほそながい 深海魚。日本海などで たくさん とれるよ。', descJa: '「キス」という魚に似ていて銀色に輝く細長い深海魚。日本海などでたくさん獲れるよ。' },
+            { hira: 'ギス', ja: 'ギス', type: 'fish', c1: '#cbd5e1', c2: '#f1f5f9', glow: '#38bdf8', depth: '300m〜1,000m', rarity: 1, descHira: 'とがった 口もとを もつ ぎんいろの 深海魚。かまぼこの 材料としても つかわれる とても おいしい 魚だよ。', descJa: '尖った口元を持つ銀色の深海魚。かまぼこの材料としても使われるとても美味しい魚だよ。' },
+            { hira: 'ソコイワシ', ja: 'ソコイワシ', type: 'fish', c1: '#1e3a8a', c2: '#60a5fa', glow: '#67e8f9', depth: '400m〜1,500m', rarity: 1, descHira: 'ふかい うみの そこに すむ イワシに にた 魚。おおきな 目で わずかな ひかりを キャッチするよ。', descJa: '深い海の底に住むイワシに似た魚。大きな目でわずかな光をキャッチするよ。' },
+            { hira: 'デメエソ', ja: 'デメエソ', type: 'fish', c1: '#1e293b', c2: '#64748b', glow: '#4ade80', depth: '400m〜1,500m', rarity: 2, descHira: 'うえを むいた つつがたの おおきな 目を もち、おなかが ぎんいろに ひかる 深海の ハンターだよ。', descJa: '上を向いた筒型の大きな目を持ち、お腹が銀色に光る深海のハンターだよ。' },
+            { hira: 'ヤリエソ', ja: 'ヤリエソ', type: 'fish', c1: '#312e81', c2: '#818cf8', glow: '#38bdf8', depth: '300m〜1,200m', rarity: 1, descHira: 'ヤリの ように ほそながい からだと するどい 口を もつ 魚。すいすい およいで エサを つかまえるよ。', descJa: 'ヤリのように細長い体と鋭い口を持つ魚。すいすい泳いでエサを捕まえるよ。' },
+            { hira: 'クロボウズギス', ja: 'クロボウズギス', type: 'fish', c1: '#09090b', c2: '#27272a', glow: '#f43f5e', depth: '700m〜2,800m', rarity: 3, descHira: 'じぶんの からだよりも おおきな 魚を まるのみにして、おなかが 風船のように パンパンに ふくらむ すごい 深海魚！', descJa: '自分の体よりも大きな魚を丸呑みにして、お腹が風船のようにパンパンに膨らむすごい深海魚！' },
+            { hira: 'オニボウズギス', ja: 'オニボウズギス', type: 'fish', c1: '#18181b', c2: '#3f3f46', glow: '#fde047', depth: '1,000m〜3,000m', rarity: 3, descHira: 'まがりくねった おおきな キバと のびる 胃ぶくろを もつ まっくろな 魚。ちいさいけれど 深海の ギャングだよ！', descJa: '曲がりくねった大きなキバと伸びる胃袋を持つ真っ黒な魚。小さいけれど深海のギャングだよ！' },
+            { hira: 'シンカイエソ', ja: 'シンカイエソ', type: 'fish', c1: '#0f172a', c2: '#1e3a8a', glow: '#38bdf8', depth: '1,000m〜3,500m', rarity: 3, descHira: 'かいていの すなの うえで むなびれを つかって じっと たち、ちかづいた 獲物を いっきに くらう 深海魚だよ！', descJa: '海底の砂の上で胸びれを使ってじっと立ち、近づいた獲物を一気に食らう深海魚だよ！' }
+        ];
+
+        const CREATURES = RAW_CREATURES.map((c, idx) => ({
+            id: idx + 1,
+            noStr: `No.${String(idx + 1).padStart(3, '0')}`,
+            ...c
+        }));
+
+        // 生物タイプに応じたカラフルで愛嬌のある手続き型SVGイラスト生成
+        function createCreatureSVG(c, size = 120) {
+            const id = c.id;
+            const c1 = c.c1;
+            const c2 = c.c2;
+            const glow = c.glow;
+            const uid = `g_${id}_${size}_${Math.floor(Math.random() * 10000)}`;
+
+            let bodySvg = '';
+            switch (c.type) {
+                case 'octopus':
+                    bodySvg = `
+                        <ellipse cx="32" cy="42" rx="11" ry="7" transform="rotate(-25 32 42)" fill="${c2}" />
+                        <ellipse cx="88" cy="42" rx="11" ry="7" transform="rotate(25 88 42)" fill="${c2}" />
+                        <path d="M25,65 Q25,22 60,22 Q95,22 95,65 Q95,82 82,82 Q75,96 68,82 Q60,98 52,82 Q45,96 38,82 Q25,82 25,65 Z" fill="url(#${uid})" stroke="#ffffff" stroke-width="2" stroke-opacity="0.35"/>
+                        <circle cx="47" cy="58" r="6" fill="#ffffff"/>
+                        <circle cx="48" cy="58" r="3" fill="#0f172a"/>
+                        <circle cx="73" cy="58" r="6" fill="#ffffff"/>
+                        <circle cx="72" cy="58" r="3" fill="#0f172a"/>
+                        <path d="M55,67 Q60,72 65,67" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+                    `;
+                    break;
+                case 'squid':
+                    bodySvg = `
+                        <polygon points="60,10 34,36 86,36" fill="${c2}" />
+                        <path d="M42,32 L78,32 L74,76 L46,76 Z" fill="url(#${uid})" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.3"/>
+                        <path d="M46,76 Q36,96 30,106 M53,76 Q48,98 46,108 M60,76 L60,110 M67,76 Q72,98 74,108 M74,76 Q84,96 90,106" fill="none" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="51" cy="64" r="6.5" fill="#ffffff"/>
+                        <circle cx="51" cy="64" r="3.5" fill="#0f172a"/>
+                        <circle cx="69" cy="64" r="6.5" fill="#ffffff"/>
+                        <circle cx="69" cy="64" r="3.5" fill="#0f172a"/>
+                        <circle cx="60" cy="48" r="3" fill="${glow}" opacity="0.85"/>
+                    `;
+                    break;
+                case 'ribbon':
+                    bodySvg = `
+                        <path d="M35,34 Q25,14 18,22 M39,32 Q32,10 26,18 M43,32 Q40,12 35,18" fill="none" stroke="${c2}" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M22,55 Q45,30 70,58 T112,52 Q95,76 68,66 T22,55 Z" fill="url(#${uid})" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.4"/>
+                        <circle cx="34" cy="52" r="5.5" fill="#ffffff"/>
+                        <circle cx="33" cy="52" r="3" fill="#0f172a"/>
+                        <circle cx="55" cy="52" r="2.5" fill="${glow}"/>
+                        <circle cx="75" cy="58" r="2.5" fill="${glow}"/>
+                    `;
+                    break;
+                case 'angler':
+                    bodySvg = `
+                        <path d="M55,34 Q35,12 22,26" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="20" cy="28" r="7" fill="${glow}" />
+                        <circle cx="20" cy="28" r="12" fill="${glow}" opacity="0.35" />
+                        <ellipse cx="64" cy="62" rx="34" ry="27" fill="url(#${uid})" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.3"/>
+                        <polygon points="94,62 112,48 112,76" fill="${c2}"/>
+                        <path d="M32,68 Q48,78 64,66" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+                        <polygon points="36,69 39,62 42,70" fill="#ffffff"/>
+                        <polygon points="46,72 49,64 52,72" fill="#ffffff"/>
+                        <polygon points="56,70 59,63 62,69" fill="#ffffff"/>
+                        <circle cx="48" cy="50" r="5.5" fill="#fef08a"/>
+                        <circle cx="47" cy="50" r="2.5" fill="#0f172a"/>
+                    `;
+                    break;
+                case 'shark':
+                    bodySvg = `
+                        <polygon points="56,36 68,16 74,38" fill="${c1}"/>
+                        <polygon points="94,60 114,42 108,60 114,78" fill="${c2}"/>
+                        <path d="M14,60 Q36,36 96,54 L96,66 Q42,84 14,60 Z" fill="url(#${uid})" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.3"/>
+                        <polygon points="52,68 66,84 72,68" fill="${c2}"/>
+                        <circle cx="34" cy="55" r="5" fill="${glow}"/>
+                        <circle cx="33" cy="55" r="2.5" fill="#0f172a"/>
+                        <path d="M24,64 Q36,68 46,64" fill="none" stroke="#ffffff" stroke-width="2"/>
+                    `;
+                    break;
+                case 'isopod':
+                    bodySvg = `
+                        <path d="M24,68 C24,34 96,34 96,68 Z" fill="url(#${uid})" stroke="#ffffff" stroke-width="2" stroke-opacity="0.35"/>
+                        <line x1="42" y1="42" x2="42" y2="68" stroke="#0f172a" stroke-width="2" opacity="0.3"/>
+                        <line x1="56" y1="39" x2="56" y2="68" stroke="#0f172a" stroke-width="2" opacity="0.3"/>
+                        <line x1="70" y1="40" x2="70" y2="68" stroke="#0f172a" stroke-width="2" opacity="0.3"/>
+                        <line x1="82" y1="45" x2="82" y2="68" stroke="#0f172a" stroke-width="2" opacity="0.3"/>
+                        <path d="M34,68 L30,78 M46,68 L44,78 M58,68 L58,78 M70,68 L72,78 M82,68 L86,78" stroke="${c2}" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="33" cy="56" r="4.5" fill="#0f172a"/>
+                        <circle cx="32" cy="55" r="1.5" fill="${glow}"/>
+                    `;
+                    break;
+                case 'crab':
+                    bodySvg = `
+                        <path d="M36,56 Q16,44 12,62 M34,64 Q14,60 12,76 M38,70 Q20,74 18,88" fill="none" stroke="${c2}" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M84,56 Q104,44 108,62 M86,64 Q106,60 108,76 M82,70 Q100,74 102,88" fill="none" stroke="${c2}" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="34" cy="36" r="8" fill="${c1}"/>
+                        <circle cx="86" cy="36" r="8" fill="${c1}"/>
+                        <ellipse cx="60" cy="62" rx="28" ry="20" fill="url(#${uid})" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.35"/>
+                        <circle cx="50" cy="46" r="4.5" fill="#ffffff"/>
+                        <circle cx="50" cy="46" r="2.2" fill="#0f172a"/>
+                        <circle cx="70" cy="46" r="4.5" fill="#ffffff"/>
+                        <circle cx="70" cy="46" r="2.2" fill="#0f172a"/>
+                    `;
+                    break;
+                case 'eel':
+                    bodySvg = `
+                        <path d="M22,56 Q44,32 66,56 T106,52" fill="none" stroke="url(#${uid})" stroke-width="13" stroke-linecap="round"/>
+                        <circle cx="106" cy="52" r="5" fill="${glow}"/>
+                        <path d="M12,48 L28,54 L12,64" fill="${c1}"/>
+                        <circle cx="24" cy="48" r="4.5" fill="#ffffff"/>
+                        <circle cx="23" cy="48" r="2.2" fill="#0f172a"/>
+                    `;
+                    break;
+                case 'jelly':
+                    bodySvg = `
+                        <path d="M30,54 C30,22 90,22 90,54 Z" fill="url(#${uid})" stroke="#ffffff" stroke-width="2" stroke-opacity="0.45"/>
+                        <path d="M38,54 Q34,76 40,94 M50,54 Q54,78 48,98 M60,54 Q58,80 62,100 M70,54 Q74,78 68,98 M82,54 Q86,76 80,94" fill="none" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="48" cy="40" r="3" fill="${glow}"/>
+                        <circle cx="60" cy="34" r="3.5" fill="${glow}"/>
+                        <circle cx="72" cy="40" r="3" fill="${glow}"/>
+                    `;
+                    break;
+                default:
+                    bodySvg = `
+                        <polygon points="86,60 110,40 105,60 110,80" fill="${c2}"/>
+                        <polygon points="48,36 66,22 72,38" fill="${c2}"/>
+                        <ellipse cx="56" cy="60" rx="36" ry="24" fill="url(#${uid})" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.35"/>
+                        <circle cx="38" cy="54" r="6.5" fill="#ffffff"/>
+                        <circle cx="37" cy="54" r="3.5" fill="#0f172a"/>
+                        <circle cx="52" cy="70" r="2.5" fill="${glow}"/>
+                        <circle cx="64" cy="70" r="2.5" fill="${glow}"/>
+                        <circle cx="76" cy="68" r="2.5" fill="${glow}"/>
+                        <path d="M23,63 Q30,68 36,64" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+                    `;
+            }
+
+            return `
+            <svg width="${size}" height="${size}" viewBox="0 0 120 120" class="drop-shadow-lg">
+                <defs>
+                    <linearGradient id="${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${c2}"/>
+                        <stop offset="100%" stop-color="${c1}"/>
+                    </linearGradient>
+                </defs>
+                ${bodySvg}
+            </svg>`;
+        }
+
+        // ==========================================
+        // ローカルストレージ保存＆深海生物図鑑ロジック
+        // ==========================================
+        const STORAGE_KEY_DEX = 'shopping_master_deepsea_dex_v1';
+        const STORAGE_KEY_STREAK = 'shopping_master_streak_v1';
+        const STORAGE_KEY_SCORE = 'shopping_master_score_v1';
+
+        let unlockedIds = [];
+        let streakCount = 0;
+        let dexFilter = 'all';
+
+        function loadProgress() {
+            try {
+                const savedDex = localStorage.getItem(STORAGE_KEY_DEX);
+                if (savedDex) {
+                    const parsed = JSON.parse(savedDex);
+                    if (Array.isArray(parsed)) {
+                        unlockedIds = parsed.filter(id => id >= 1 && id <= 100);
+                    }
+                }
+                const savedStreak = parseInt(localStorage.getItem(STORAGE_KEY_STREAK), 10);
+                if (!isNaN(savedStreak) && savedStreak >= 0 && savedStreak < 3) {
+                    streakCount = savedStreak;
+                }
+                const savedScore = parseInt(localStorage.getItem(STORAGE_KEY_SCORE), 10);
+                if (!isNaN(savedScore) && savedScore >= 0) {
+                    score = savedScore;
+                    document.getElementById('score-count').textContent = score;
+                    document.getElementById('rank-badge').textContent = getRankName(score);
+                }
+            } catch (e) {
+                // ignore
+            }
+            updateDexProgressUI();
+            updateStreakUI();
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DEX, JSON.stringify(unlockedIds));
+                localStorage.setItem(STORAGE_KEY_STREAK, String(streakCount));
+                localStorage.setItem(STORAGE_KEY_SCORE, String(score));
+            } catch (e) {
+                // ignore
+            }
+        }
+
+        function updateDexProgressUI() {
+            const count = unlockedIds.length;
+            const headerEl = document.getElementById('dex-progress-count');
+            const modalEl = document.getElementById('dex-modal-count');
+            if (headerEl) headerEl.textContent = count;
+            if (modalEl) modalEl.textContent = count;
+        }
+
+        function updateStreakUI() {
+            const slotsEl = document.getElementById('streak-slots');
+            const textEl = document.getElementById('streak-status-text');
+            if (!slotsEl || !textEl) return;
+
+            const remain = 3 - streakCount;
+            if (useHiragana) {
+                textEl.textContent = `3もん れんぞく せいかいで しんかいせいぶつ ゲット！（あと ${remain}もん）`;
+            } else {
+                textEl.textContent = `3問連続正解で 深海生物ゲット！（あと ${remain}問）`;
+            }
+
+            slotsEl.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const filled = i < streakCount;
+                const dot = document.createElement('div');
+                dot.className = `w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-extrabold border-2 transition-all ${
+                    filled
+                        ? 'bg-cyan-400 border-white text-slate-950 scale-110 shadow-md shadow-cyan-400/50'
+                        : 'bg-slate-800/80 border-cyan-600/60 text-cyan-400/70'
+                }`;
+                dot.textContent = filled ? '🐙' : (i + 1);
+                slotsEl.appendChild(dot);
+            }
+        }
+
+        function unlockDeepSeaCreature() {
+            const unfound = CREATURES.filter(c => !unlockedIds.includes(c.id));
+            let chosen = null;
+            let isNew = false;
+
+            if (unfound.length > 0) {
+                chosen = unfound[Math.floor(Math.random() * unfound.length)];
+                unlockedIds.push(chosen.id);
+                unlockedIds.sort((a, b) => a - b);
+                isNew = true;
+            } else {
+                chosen = CREATURES[Math.floor(Math.random() * CREATURES.length)];
+                isNew = false;
+            }
+
+            saveProgress();
+            updateDexProgressUI();
+            return { creature: chosen, isNew };
+        }
+
+        function showDiscoveryModal(creature, isNew) {
+            playSound('discovery');
+            launchConfetti();
+
+            const newBadge = document.getElementById('discovery-new-badge');
+            if (isNew) {
+                newBadge.textContent = useHiragana ? 'NEW! はつはっけん' : 'NEW! 初発見';
+            } else {
+                newBadge.textContent = useHiragana ? 'コンプリート！さいはっけん' : 'コンプリート！再発見';
+            }
+
+            document.getElementById('discovery-svg').innerHTML = createCreatureSVG(creature, 148);
+            document.getElementById('discovery-no').textContent = creature.noStr;
+            document.getElementById('discovery-depth').textContent = (useHiragana ? 'すいしん ' : '水深 ') + creature.depth;
+            document.getElementById('discovery-rarity').textContent = '★'.repeat(creature.rarity);
+            document.getElementById('discovery-name').textContent = useHiragana ? creature.hira : creature.ja;
+            document.getElementById('discovery-desc').textContent = useHiragana ? creature.descHira : creature.descJa;
+            document.getElementById('discovery-dex-count').textContent = unlockedIds.length;
+
+            document.getElementById('discovery-modal').classList.remove('hidden');
+        }
+
+        function closeDiscoveryAndNext() {
+            document.getElementById('discovery-modal').classList.add('hidden');
+            generateProblem();
+        }
+
+        function openEncyclopediaFromDiscovery() {
+            document.getElementById('discovery-modal').classList.add('hidden');
+            openEncyclopediaModal();
+            generateProblem();
+        }
+
+        function openEncyclopediaModal() {
+            cancelResetDex();
+            updateDexProgressUI();
+            setDexFilter(dexFilter);
+            document.getElementById('encyclopedia-modal').classList.remove('hidden');
+        }
+
+        function closeEncyclopediaModal() {
+            document.getElementById('encyclopedia-modal').classList.add('hidden');
+        }
+
+        function setDexFilter(filter) {
+            dexFilter = filter;
+            ['all', 'found', 'unfound', 'rare'].forEach(f => {
+                const btn = document.getElementById(`dex-filter-${f}`);
+                if (f === filter) {
+                    btn.className = 'dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-cyan-400 text-slate-950 shadow';
+                } else {
+                    btn.className = 'dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-slate-800 text-cyan-200 hover:bg-slate-700';
+                }
+            });
+            renderEncyclopediaGrid();
+        }
+
+        function renderEncyclopediaGrid() {
+            const grid = document.getElementById('dex-grid');
+            grid.innerHTML = '';
+
+            const filtered = CREATURES.filter(c => {
+                const isFound = unlockedIds.includes(c.id);
+                if (dexFilter === 'found') return isFound;
+                if (dexFilter === 'unfound') return !isFound;
+                if (dexFilter === 'rare') return c.rarity === 3;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-cyan-300 font-bold text-sm sm:text-base">
+                        この じょうけんの しんかいせいぶつは まだ いないよ！
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(c => {
+                const isFound = unlockedIds.includes(c.id);
+                const card = document.createElement('button');
+                if (isFound) {
+                    card.onclick = () => openCreatureDetail(c);
+                    card.className = 'bg-sky-950/85 hover:bg-sky-900 border-2 border-cyan-400/60 hover:border-amber-300 rounded-2xl p-2.5 flex flex-col items-center justify-between text-center transition shadow-md active:scale-95';
+                    card.innerHTML = `
+                        <div class="w-full flex items-center justify-between text-[11px] font-extrabold text-cyan-300">
+                            <span>${c.noStr}</span>
+                            <span class="text-amber-300">${'★'.repeat(c.rarity)}</span>
+                        </div>
+                        <div class="my-1 flex items-center justify-center h-20">
+                            ${createCreatureSVG(c, 74)}
+                        </div>
+                        <p class="text-xs sm:text-sm font-extrabold text-white leading-tight line-clamp-1">
+                            ${useHiragana ? c.hira : c.ja}
+                        </p>
+                        <span class="text-[10px] text-cyan-300/90 font-bold mt-0.5">${c.depth}</span>
+                    `;
+                } else {
+                    card.onclick = () => showToast('🤿 3もん れんぞく せいかいで みつけよう！');
+                    card.className = 'bg-slate-950/70 border border-slate-700/80 rounded-2xl p-2.5 flex flex-col items-center justify-between text-center opacity-75';
+                    card.innerHTML = `
+                        <div class="w-full flex items-center justify-between text-[11px] font-extrabold text-slate-500">
+                            <span>${c.noStr}</span>
+                            <span>${'★'.repeat(c.rarity)}</span>
+                        </div>
+                        <div class="my-1 flex items-center justify-center h-20 text-3xl font-extrabold text-slate-600">
+                            ？
+                        </div>
+                        <p class="text-xs font-extrabold text-slate-500">？？？</p>
+                        <span class="text-[10px] text-slate-600 font-bold mt-0.5">みはっけん</span>
+                    `;
+                }
+                grid.appendChild(card);
+            });
+        }
+
+        function openCreatureDetail(c) {
+            playSound('coin');
+            document.getElementById('detail-no').textContent = c.noStr;
+            document.getElementById('detail-depth').textContent = (useHiragana ? 'すいしん ' : '水深 ') + c.depth;
+            document.getElementById('detail-rarity').textContent = '★'.repeat(c.rarity);
+            document.getElementById('detail-svg').innerHTML = createCreatureSVG(c, 144);
+            document.getElementById('detail-name').textContent = useHiragana ? c.hira : c.ja;
+            document.getElementById('detail-desc').textContent = useHiragana ? c.descHira : c.descJa;
+            document.getElementById('creature-detail-modal').classList.remove('hidden');
+        }
+
+        function closeCreatureDetailModal() {
+            document.getElementById('creature-detail-modal').classList.add('hidden');
+        }
+
+        function confirmResetDex() {
+            const bar = document.getElementById('dex-reset-confirm-bar');
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+        }
+
+        function cancelResetDex() {
+            const bar = document.getElementById('dex-reset-confirm-bar');
+            bar.classList.add('hidden');
+            bar.classList.remove('flex');
+        }
+
+        function executeResetDex() {
+            unlockedIds = [];
+            streakCount = 0;
+            saveProgress();
+            updateDexProgressUI();
+            updateStreakUI();
+            cancelResetDex();
+            renderEncyclopediaGrid();
+            showToast('🗑️ ずかんを リセットしたよ！');
+        }
+
+        // ==========================================
+        // アプリケーション状態
+        // ==========================================
+        let currentMode = 1;
+        let useHiragana = true;
+        let showTraySum = true;
+        let score = 0;
+        let trayCoins = [];
+
+        let state = {
+            items: [],
+            targetAmount: 0,
+            paidAmount: 0,
+            priceAmount: 0,
+            budgetMission: null,
+            selectedBudgetIds: [],
+            budgetStep: 1
+        };
+
+        // ==========================================
+        // 初期化＆UI構築（お金のSVG画像ボタン）
+        // ==========================================
+        function initWalletButtons() {
+            const container = document.getElementById('wallet-buttons');
+            container.innerHTML = '';
+
+            DENOMINATIONS.forEach(val => {
+                const btn = document.createElement('button');
+                btn.className = 'money-tap-btn bg-amber-900/65 hover:bg-amber-800/85 border-2 border-amber-400/60 rounded-2xl p-1.5 sm:p-2 flex flex-col items-center justify-center gap-1 shadow-sm';
+                btn.onclick = () => addCoinToTray(val);
+                btn.innerHTML = `
+                    <div class="flex items-center justify-center h-12 sm:h-14">
+                        ${createMoneySVG(val, false)}
+                    </div>
+                    <span class="text-xs sm:text-sm font-extrabold text-amber-100">${val}えん</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function getItemName(item) {
+            return useHiragana ? item.hira : item.ja;
+        }
+
+        function toggleHiragana() {
+            useHiragana = !useHiragana;
+            document.getElementById('hira-btn').textContent = useHiragana ? 'あ/漢: ひらがな' : 'あ/漢: かんじ';
+
+            document.querySelectorAll('[data-hira]').forEach(el => {
+                el.textContent = useHiragana ? el.dataset.hira : el.dataset.ja;
+            });
+
+            updateStreakUI();
+            renderCurrentProblem();
+            if (!document.getElementById('encyclopedia-modal').classList.contains('hidden')) {
+                renderEncyclopediaGrid();
+            }
+        }
+
+        function toggleTraySumDisplay() {
+            showTraySum = !showTraySum;
+            const amountWrap = document.getElementById('tray-amount-wrapper');
+            const hiddenWrap = document.getElementById('tray-amount-hidden');
+            const eyeIcon = document.getElementById('tray-eye-icon');
+
+            if (showTraySum) {
+                amountWrap.classList.remove('hidden');
+                hiddenWrap.classList.add('hidden');
+                eyeIcon.textContent = '👁️ ON';
+            } else {
+                amountWrap.classList.add('hidden');
+                hiddenWrap.classList.remove('hidden');
+                eyeIcon.textContent = '🙈 OFF';
+            }
+        }
+
+        // ==========================================
+        // モード切り替え＆問題生成
+        // ==========================================
+        function selectMode(mode) {
+            currentMode = mode;
+
+            for (let m = 1; m <= 3; m++) {
+                const tab = document.getElementById(`mode-tab-${m}`);
+                if (m === mode) {
+                    tab.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+                    tab.classList.add('bg-orange-500', 'text-white', 'border-orange-700');
+                } else {
+                    tab.classList.remove('bg-orange-500', 'text-white', 'border-orange-700');
+                    tab.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+                }
+            }
+
+            document.getElementById('hint-panel').classList.add('hidden');
+            clearTray(true);
+            generateProblem();
+        }
+
+        function generateProblem() {
+            clearTray(true);
+            document.getElementById('hint-panel').classList.add('hidden');
+
+            if (currentMode === 1) {
+                document.getElementById('shop-counter-area').classList.remove('hidden');
+                document.getElementById('budget-mode-area').classList.add('hidden');
+                document.getElementById('register-mode-1').classList.remove('hidden');
+                document.getElementById('register-mode-2').classList.add('hidden');
+                document.getElementById('tray-section').classList.remove('hidden');
+                document.getElementById('wallet-section').classList.remove('hidden');
+                document.getElementById('submit-area').classList.remove('hidden');
+
+                document.getElementById('mission-badge').textContent = 'ステージ1';
+                document.getElementById('mission-title').textContent = useHiragana
+                    ? 'おかいもの の ごうけいを ぴったり おさらに だそう！'
+                    : 'お買い物の 合計金額を ぴったり お皿に 出そう！';
+                document.getElementById('tray-label').textContent = '🟦 しはらう おさら（タップで もどす）';
+                document.getElementById('judge-btn-text').textContent = 'けってい！（レジにだす）';
+
+                const count = Math.random() < 0.35 ? 1 : 2;
+                const shuffled = [...SHOP_ITEMS].sort(() => Math.random() - 0.5);
+                const picked = shuffled.slice(0, count);
+                const total = picked.reduce((sum, item) => sum + item.price, 0);
+
+                state.items = picked;
+                state.targetAmount = total;
+                state.priceAmount = total;
+                state.paidAmount = total;
+
+            } else if (currentMode === 2) {
+                document.getElementById('shop-counter-area').classList.remove('hidden');
+                document.getElementById('budget-mode-area').classList.add('hidden');
+                document.getElementById('register-mode-1').classList.add('hidden');
+                document.getElementById('register-mode-2').classList.remove('hidden');
+                document.getElementById('register-mode-2').classList.add('flex');
+                document.getElementById('tray-section').classList.remove('hidden');
+                document.getElementById('wallet-section').classList.remove('hidden');
+                document.getElementById('submit-area').classList.remove('hidden');
+
+                document.getElementById('mission-badge').textContent = 'ステージ2';
+                document.getElementById('mission-title').textContent = useHiragana
+                    ? 'おきゃくさんに わたす「おつり」を おさらに だそう！'
+                    : 'お客さんに わたす「おつり」を お皿に 出そう！';
+                document.getElementById('tray-label').textContent = '🟦 おつりの おさら（タップで もどす）';
+                document.getElementById('judge-btn-text').textContent = 'けってい！（おつりをわたす）';
+
+                const changeTemplates = [
+                    { paid: 100,  price: 70,  item: SHOP_ITEMS[7] },
+                    { paid: 100,  price: 60,  item: SHOP_ITEMS[8] },
+                    { paid: 100,  price: 85,  item: SHOP_ITEMS[12] },
+                    { paid: 500,  price: 320, item: SHOP_ITEMS[2] },
+                    { paid: 500,  price: 280, item: SHOP_ITEMS[3] },
+                    { paid: 500,  price: 140, item: SHOP_ITEMS[5] },
+                    { paid: 500,  price: 370, item: SHOP_ITEMS[6] },
+                    { paid: 1000, price: 680, item: SHOP_ITEMS[9] },
+                    { paid: 1000, price: 750, item: SHOP_ITEMS[10] },
+                    { paid: 1000, price: 540, item: SHOP_ITEMS[1] }
+                ];
+
+                const chosen = changeTemplates[Math.floor(Math.random() * changeTemplates.length)];
+                state.items = [{ ...chosen.item, price: chosen.price }];
+                state.paidAmount = chosen.paid;
+                state.priceAmount = chosen.price;
+                state.targetAmount = chosen.paid - chosen.price;
+
+            } else if (currentMode === 3) {
+                document.getElementById('shop-counter-area').classList.add('hidden');
+                document.getElementById('budget-mode-area').classList.remove('hidden');
+                document.getElementById('budget-mode-area').classList.add('flex');
+
+                document.getElementById('mission-badge').textContent = 'ステージ3';
+                document.getElementById('mission-title').textContent = useHiragana
+                    ? 'よさん いないで おかいもの ＆ おつりけいさん！'
+                    : '予算以内で お買い物 ＆ おつり計算！';
+
+                const mission = BUDGET_MISSIONS[Math.floor(Math.random() * BUDGET_MISSIONS.length)];
+                state.budgetMission = mission;
+                state.selectedBudgetIds = [];
+                state.budgetStep = 1;
+                state.paidAmount = mission.limit;
+
+                setupBudgetStepUI();
+            }
+
+            renderCurrentProblem();
+        }
+
+        function renderCurrentProblem() {
+            if (currentMode === 1 || currentMode === 2) {
+                const shelf = document.getElementById('items-shelf');
+                shelf.innerHTML = '';
+
+                state.items.forEach((item, idx) => {
+                    if (idx > 0) {
+                        const plus = document.createElement('span');
+                        plus.className = 'text-2xl font-extrabold text-orange-400';
+                        plus.textContent = '＋';
+                        shelf.appendChild(plus);
+                    }
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl px-3 py-2 border-2 border-orange-200 shadow-xs flex items-center gap-2';
+                    card.innerHTML = `
+                        <span class="text-3xl sm:text-4xl">${item.emoji}</span>
+                        <div>
+                            <p class="text-xs sm:text-sm font-extrabold text-slate-700">${getItemName(item)}</p>
+                            <p class="text-base sm:text-lg font-extrabold text-orange-600">${item.price}えん</p>
+                        </div>
+                    `;
+                    shelf.appendChild(card);
+                });
+
+                if (currentMode === 1) {
+                    document.getElementById('reg-total-1').textContent = state.targetAmount;
+                } else {
+                    document.getElementById('reg-paid-2').textContent = state.paidAmount;
+                    document.getElementById('reg-price-2').textContent = state.priceAmount;
+                    // 支払われたお金のミニSVGを表示
+                    const miniSvgWrap = document.getElementById('reg-paid-visual');
+                    miniSvgWrap.innerHTML = createMoneySVG(state.paidAmount, true).replace(/width="\d+" height="\d+"/, 'width="38" height="24"');
+                }
+            } else if (currentMode === 3) {
+                renderBudgetShelf();
+            }
+        }
+
+        // ==========================================
+        // ステージ3：予算チャレンジ専用ロジック
+        // ==========================================
+        function setupBudgetStepUI() {
+            const m = state.budgetMission;
+            document.getElementById('budget-mission-icon').textContent = m.icon;
+            document.getElementById('budget-mission-desc').textContent = useHiragana ? m.hira : m.ja;
+            document.getElementById('budget-limit').textContent = m.limit;
+
+            if (state.budgetStep === 1) {
+                document.getElementById('budget-step1-actions').classList.remove('hidden');
+                document.getElementById('budget-step2-banner').classList.add('hidden');
+                document.getElementById('tray-section').classList.add('hidden');
+                document.getElementById('wallet-section').classList.add('hidden');
+                document.getElementById('submit-area').classList.add('hidden');
+            } else {
+                document.getElementById('budget-step1-actions').classList.add('hidden');
+                document.getElementById('budget-step2-banner').classList.remove('hidden');
+                document.getElementById('budget-step2-banner').classList.add('flex');
+                document.getElementById('tray-section').classList.remove('hidden');
+                document.getElementById('wallet-section').classList.remove('hidden');
+                document.getElementById('submit-area').classList.remove('hidden');
+
+                document.getElementById('tray-label').textContent = '🟦 おつりの おさら（タップで もどす）';
+                document.getElementById('judge-btn-text').textContent = 'けってい！（おつりをわたす）';
+                document.getElementById('b2-limit').textContent = m.limit;
+                document.getElementById('b2-total').textContent = state.priceAmount;
+            }
+            renderBudgetShelf();
+        }
+
+        function renderBudgetShelf() {
+            const m = state.budgetMission;
+            const shelf = document.getElementById('budget-shelf');
+            shelf.innerHTML = '';
+
+            let cartTotal = 0;
+            m.items.forEach(item => {
+                const isSelected = state.selectedBudgetIds.includes(item.id);
+                if (isSelected) cartTotal += item.price;
+
+                const btn = document.createElement('button');
+                btn.disabled = (state.budgetStep === 2);
+                btn.onclick = () => toggleBudgetItem(item.id);
+                btn.className = `p-2 rounded-2xl border-3 transition flex flex-col items-center justify-center relative ${
+                    isSelected
+                        ? 'bg-emerald-100 border-emerald-500 shadow-md scale-[1.02]'
+                        : 'bg-white border-slate-200 hover:border-sky-300'
+                }`;
+
+                btn.innerHTML = `
+                    ${isSelected ? '<span class="absolute top-1 right-1 bg-emerald-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">✓ カゴ</span>' : ''}
+                    <span class="text-2xl sm:text-3xl mb-0.5">${item.emoji}</span>
+                    <span class="text-xs font-extrabold text-slate-800 leading-tight">${getItemName(item)}</span>
+                    <span class="text-xs sm:text-sm font-extrabold text-orange-600 mt-0.5">${item.price}えん</span>
+                `;
+                shelf.appendChild(btn);
+            });
+
+            const cartEl = document.getElementById('budget-cart-total');
+            cartEl.textContent = `${cartTotal} えん`;
+            if (cartTotal > m.limit) {
+                cartEl.classList.remove('text-emerald-600');
+                cartEl.classList.add('text-rose-600');
+            } else {
+                cartEl.classList.remove('text-rose-600');
+                cartEl.classList.add('text-emerald-600');
+            }
+        }
+
+        function toggleBudgetItem(itemId) {
+            if (state.budgetStep !== 1) return;
+            const idx = state.selectedBudgetIds.indexOf(itemId);
+            if (idx >= 0) {
+                state.selectedBudgetIds.splice(idx, 1);
+                playSound('remove');
+            } else {
+                state.selectedBudgetIds.push(itemId);
+                playSound('coin');
+            }
+            renderBudgetShelf();
+        }
+
+        function proceedBudgetToChange() {
+            const m = state.budgetMission;
+            const pickedItems = m.items.filter(i => state.selectedBudgetIds.includes(i.id));
+            const total = pickedItems.reduce((s, i) => s + i.price, 0);
+
+            if (pickedItems.length !== m.requiredCount) {
+                playSound('buzzer');
+                showToast(`⚠️ ${m.requiredCount}つ えらんでね！（いま ${pickedItems.length}つ）`);
+                return;
+            }
+            if (total > m.limit) {
+                playSound('buzzer');
+                showToast(`⚠️ よさん（${m.limit}えん）を オーバーしているよ！`);
+                return;
+            }
+
+            playSound('register');
+            state.items = pickedItems;
+            state.priceAmount = total;
+            state.paidAmount = m.limit;
+            state.targetAmount = m.limit - total;
+            state.budgetStep = 2;
+
+            clearTray(true);
+            setupBudgetStepUI();
+        }
+
+        function backToBudgetSelection() {
+            state.budgetStep = 1;
+            clearTray(true);
+            setupBudgetStepUI();
+        }
+
+        // ==========================================
+        // トレイ（おさら）操作：お金の追加・削除・両替
+        // ==========================================
+        function addCoinToTray(value) {
+            if (trayCoins.length >= 24) {
+                showToast('⚠️ おさらが いっぱいだよ！');
+                return;
+            }
+            trayCoins.push(value);
+            trayCoins.sort((a, b) => b - a);
+            playSound(value === 1000 ? 'bill' : 'coin');
+            renderTray();
+        }
+
+        function removeCoinFromTray(index) {
+            trayCoins.splice(index, 1);
+            playSound('remove');
+            renderTray();
+        }
+
+        function clearTray(silent = false) {
+            trayCoins = [];
+            if (!silent) playSound('remove');
+            renderTray();
+        }
+
+        function renderTray() {
+            const container = document.getElementById('tray-coins');
+            const total = trayCoins.reduce((sum, val) => sum + val, 0);
+            document.getElementById('tray-amount').textContent = total;
+
+            container.innerHTML = '';
+            if (trayCoins.length === 0) {
+                container.innerHTML = `
+                    <p class="w-full text-center text-blue-200/75 text-xs sm:text-sm font-bold py-4">
+                        したの おさいふの おかね画像を タップして おさらに だしてね！
+                    </p>
+                `;
+                return;
+            }
+
+            trayCoins.forEach((val, idx) => {
+                const wrapper = document.createElement('button');
+                wrapper.className = 'money-tap-btn animate-coin-drop relative flex flex-col items-center';
+                wrapper.onclick = () => removeCoinFromTray(idx);
+                wrapper.title = 'タップして おさいふに もどす';
+                wrapper.innerHTML = `
+                    ${createMoneySVG(val, true)}
+                `;
+                container.appendChild(wrapper);
+            });
+        }
+
+        // りょうがえモーダル操作（トレイに該当の大きいお金があれば1枚消費して交換）
+        function openExchangeModal() {
+            document.getElementById('exchange-modal').classList.remove('hidden');
+        }
+        function closeExchangeModal() {
+            document.getElementById('exchange-modal').classList.add('hidden');
+        }
+        function applyExchange(sourceValue, brokenCoinsArray) {
+            closeExchangeModal();
+            const existingIdx = trayCoins.indexOf(sourceValue);
+            const netAdded = brokenCoinsArray.length - (existingIdx >= 0 ? 1 : 0);
+
+            if (trayCoins.length + netAdded > 26) {
+                showToast('⚠️ おさらが いっぱいだから 少し もどしてから りょうがえしよう！');
+                return;
+            }
+
+            if (existingIdx >= 0) {
+                // トレイ上の大きいお金1枚を崩す
+                trayCoins.splice(existingIdx, 1);
+                trayCoins.push(...brokenCoinsArray);
+                showToast(`💱 ${sourceValue}えんを こまかい おかねに くずしたよ！`);
+            } else {
+                // トレイに無ければそのまま細かくしてトレイに出す
+                trayCoins.push(...brokenCoinsArray);
+                showToast(`💱 りょうがえした おかねを おさらに だしたよ！`);
+            }
+
+            trayCoins.sort((a, b) => b - a);
+            playSound('register');
+            renderTray();
+        }
+
+        // ==========================================
+        // ヒント機能
+        // ==========================================
+        function toggleHintBox() {
+            const panel = document.getElementById('hint-panel');
+            if (!panel.classList.contains('hidden')) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            let html = '';
+            if (currentMode === 1) {
+                const t = state.targetAmount;
+                const hundreds = Math.floor(t / 100);
+                const fifties = Math.floor((t % 100) / 50);
+                const tens = Math.floor((t % 50) / 10);
+                const fives = Math.floor((t % 10) / 5);
+                const ones = t % 5;
+
+                html = `
+                    <p class="text-orange-700 mb-1">💡 ぴったり はらう コツ（${t}えん）：</p>
+                    <p>おおきい おかねから じゅんばんに タップすると カンタンだよ！</p>
+                    <p class="mt-1 bg-white px-3 py-1.5 rounded-xl border border-amber-200 text-slate-800">
+                        ${hundreds > 0 ? `100えん × <b>${hundreds}まい</b>　` : ''}
+                        ${fifties > 0 ? `50えん × <b>${fifties}まい</b>　` : ''}
+                        ${tens > 0 ? `10えん × <b>${tens}まい</b>　` : ''}
+                        ${fives > 0 ? `5えん × <b>${fives}まい</b>　` : ''}
+                        ${ones > 0 ? `1えん × <b>${ones}まい</b>` : ''}
+                    </p>
+                `;
+            } else {
+                const paid = state.paidAmount;
+                const price = state.priceAmount;
+                const change = state.targetAmount;
+
+                if (currentMode === 3 && state.budgetStep === 1) {
+                    html = `
+                        <p class="text-sky-800">💡 おかいものの ヒント：</p>
+                        <p>3つの ねだんを たして、<b>${state.budgetMission.limit}えん</b> より すくなく なるように えらぼう！</p>
+                    `;
+                } else {
+                    const nextHundred = Math.ceil(price / 100) * 100;
+                    const toNextHundred = nextHundred - price;
+                    const restToPaid = paid - nextHundred;
+
+                    if (toNextHundred > 0 && restToPaid > 0) {
+                        html = `
+                            <p class="text-orange-700 mb-1">💡 おつりの かんがえかた（${paid} − ${price}）：</p>
+                            <p>① <b>${price}えん</b> から <b>${nextHundred}えん</b> まで あと <b>${toNextHundred}えん</b>！</p>
+                            <p>② <b>${nextHundred}えん</b> から <b>${paid}えん</b> まで あと <b>${restToPaid}えん</b>！</p>
+                            <p class="mt-1 text-emerald-700">➡ あわせて <b>${toNextHundred} ＋ ${restToPaid} ＝ ${change}えん</b> の おかねを おさらに だそう！</p>
+                        `;
+                    } else {
+                        html = `
+                            <p class="text-orange-700 mb-1">💡 おつりの かんがえかた（${paid} − ${price}）：</p>
+                            <p><b>${paid}えん</b> から <b>${price}えん</b> を ひくと、のこりは <b>${change}えん</b> だよ！</p>
+                        `;
+                    }
+                }
+            }
+
+            panel.innerHTML = html;
+            panel.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 答え合わせ ＆ 3連続深海生物ゲット判定
+        // ==========================================
+        function checkAnswer() {
+            const currentTrayTotal = trayCoins.reduce((sum, val) => sum + val, 0);
+
+            if (currentTrayTotal === 0) {
+                playSound('buzzer');
+                showToast('👛 まずは おさいふから おかね画像を タップして おさらに 出してね！');
+                return;
+            }
+
+            if (currentTrayTotal === state.targetAmount) {
+                const oldRank = getRankName(score);
+                score++;
+                streakCount++;
+                const newRank = getRankName(score);
+                document.getElementById('score-count').textContent = score;
+                document.getElementById('rank-badge').textContent = newRank;
+
+                if (streakCount >= 3) {
+                    streakCount = 0;
+                    saveProgress();
+                    updateStreakUI();
+                    const { creature, isNew } = unlockDeepSeaCreature();
+                    showDiscoveryModal(creature, isNew);
+                } else {
+                    playSound('register');
+                    launchConfetti();
+                    saveProgress();
+                    updateStreakUI();
+                    showResultModal(oldRank !== newRank, newRank);
+                }
+            } else {
+                playSound('buzzer');
+                const hadStreak = streakCount > 0;
+                streakCount = 0;
+                saveProgress();
+                updateStreakUI();
+
+                const diff = Math.abs(state.targetAmount - currentTrayTotal);
+                const streakResetMsg = hadStreak ? '（れんぞくストップ！もういちど 3れんぞく めざそう！）' : '';
+                if (currentTrayTotal < state.targetAmount) {
+                    showToast(`あと ${diff}えん たりないよ！${streakResetMsg}`);
+                } else {
+                    showToast(`${diff}えん おおいよ！おさらの おかねを タップして へらそう！${streakResetMsg}`);
+                }
+            }
+        }
+
+        function getRankName(pts) {
+            if (pts >= 15) return '👑 おかいものマスター';
+            if (pts >= 10) return '🥇 おつりめいじん';
+            if (pts >= 5)  return '🥈 おかいものじょうず';
+            if (pts >= 2)  return '🥉 おてつだい名人';
+            return '🔰 おかいものみならい';
+        }
+
+        function showResultModal(isRankUp, newRank) {
+            const modal = document.getElementById('result-modal');
+            const summary = document.getElementById('result-summary');
+            const detail = document.getElementById('result-detail');
+            const streakHint = document.getElementById('result-streak-hint');
+            const rankBanner = document.getElementById('rank-up-banner');
+
+            if (currentMode === 1) {
+                summary.textContent = `ぴったり ${state.targetAmount}えん しはらい完了！`;
+                detail.textContent = `${trayCoins.length}まいの おかねで じょうずに ぴったり はらえたね！`;
+            } else {
+                summary.textContent = `${state.paidAmount}えん − ${state.priceAmount}えん ＝ ${state.targetAmount}えん`;
+                detail.textContent = `おつりの ${state.targetAmount}えんを まちがいなく わたせたよ！すごい！`;
+            }
+
+            const remain = 3 - streakCount;
+            streakHint.textContent = `🤿 あと ${remain}もん れんぞく せいかいで しんかいせいぶつ ゲット！`;
+
+            if (isRankUp) {
+                rankBanner.textContent = `🎊 ランクアップ！「${newRank}」に なったよ！`;
+                rankBanner.classList.remove('hidden');
+            } else {
+                rankBanner.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeResultAndNext() {
+            document.getElementById('result-modal').classList.add('hidden');
+            generateProblem();
+        }
+
+        function skipProblem() {
+            playSound('remove');
+            generateProblem();
+            showToast('🔄 あたらしい もんだいに かえたよ！');
+        }
+
+        // ==========================================
+        // ユーティリティ（トースト・紙吹雪）
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        function launchConfetti() {
+            const colors = ['#f97316', '#facc15', '#10b981', '#3b82f6', '#ec4899'];
+            for (let i = 0; i < 40; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-20px';
+                document.body.appendChild(conf);
+
+                const duration = 1200 + Math.random() * 1000;
+                const endX = (Math.random() - 0.5) * 180;
+                const rot = Math.random() * 720;
+
+                conf.animate([
+                    { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(${endX}px, 100vh) rotate(${rot}deg)`, opacity: 0 }
+                ], {
+                    duration: duration,
+                    easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                }).onfinish = () => conf.remove();
+            }
+        }
+
+        window.onload = function () {
+            loadProgress();
+            initWalletButtons();
+            selectMode(1);
+        };
+    </script>
+</body>
+</html>
